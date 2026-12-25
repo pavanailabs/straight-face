@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-25T10:09:46Z
+- **Last updated:** 2026-12-25T10:24:43Z
 
 ## Partner evidence
 
@@ -39,3 +39,13 @@ alone or with friends from a room link. A browser test plays a full solo game an
 two-player game, and it checks that bar lengths match their numbers after an early
 version got that wrong. Everything has run on a local Convex backend only
 (`src/components/`, `src/lib/sql.ts`, `src/styles.css`, `tests/e2e.mjs`).
+
+### 2026-12-25 - 45a419f
+Rewrote the script so each suspect has a running joke, and gave all 18 claims a line for
+after the truth comes out: liars make excuses, honest ones gloat. The server only sends
+those lines once voting has closed, and a test checks that. Doug's toupee and moustache
+slip when he's caught, and the cat closes her eyes and knocks her own name plate off the
+wall. The final score now gets a comment from a suspect. The Liar stamp hid the
+moustache on phones at first, so it moved (`convex/content/rounds.ts`,
+`convex/game.ts`, `src/components/Character.tsx`, `src/components/Reveal.tsx`,
+`src/components/Final.tsx`, `src/styles.css`).
