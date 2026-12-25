@@ -17,7 +17,7 @@ const check = (ok, what) => {
 async function player(name, viewport) {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 700, hasTouch: true });
   const page = await context.newPage();
-  page.setDefaultTimeout(20_000);
+  page.setDefaultTimeout(12_000);
   page.on("pageerror", (e) => check(false, `${name}: page error ${e.message}`));
   page.on("console", (m) => m.type() === "error" && check(false, `${name}: ${m.text()}`));
   return page;
@@ -27,7 +27,7 @@ const snap = (page, name) => shots && page.screenshot({ path: `${shots}/${name}.
 /** Hears out the excuses in the first round and skips them after that. */
 async function finishReveal(page, round) {
   if (round > 1) await page.getByRole("button", { name: "Skip the excuses" }).click();
-  await page.locator(".after").waitFor();
+  await page.locator(".after").waitFor({ timeout: 25_000 });
 }
 
 async function vote(page, round, position) {
@@ -52,13 +52,26 @@ async function barsAreHonest(page) {
 }
 
 async function alone() {
-  const page = await player("solo", { width: 390, height: 844 });
+  // The part of a phone that is left once the browser has drawn its own bars.
+  const page = await player("solo", { width: 390, height: 664 });
+  const atTop = () => page.waitForFunction(() => scrollY === 0, null, { timeout: 2000 }).then(() => true, () => false);
   await page.goto(url);
   await page.getByRole("button", { name: "Play alone" }).click();
   let right = 0;
   const topics = new Set();
   for (let round = 1; round <= 5; round++) {
-    await vote(page, round, round % 3);
+    await page.getByText(`Round ${round} of 5`).waitFor();
+    const started = await atTop();
+    if (round === 1) {
+      await page.getByRole("button", { name: "Skip to the vote" }).click();
+      const bottom = await page.locator(".claim").last().evaluate((el) => el.getBoundingClientRect().bottom);
+      check(bottom <= 664, `all three cards fit a phone screen (${Math.round(bottom)} of 664 px)`);
+      await snap(page, "solo-vote");
+      await page.evaluate(() => scrollTo(0, 9999));
+      await page.locator("button.claim-body").nth(1).click();
+    } else await vote(page, round, round % 3);
+    await page.locator(".stamp").first().waitFor();
+    check(started && (await atTop()), `solo round ${round}: starts and reveals with the suspects in view`);
     if (round === 1) {
       const excuses = new Set();
       for (let i = 0; i < 3; i++) {
@@ -80,9 +93,11 @@ async function alone() {
       check(/ran these three queries on [\d,]+ rows/.test(await page.locator(".source").textContent()), "queries ran in the browser");
       await snap(page, "solo-reveal");
     }
+    await page.evaluate(() => scrollTo(0, 9999));
     await page.getByRole("button", { name: round < 5 ? "Next round" : "See how you did" }).click();
   }
   await page.getByText(`${right} out of 5`).waitFor();
+  check(await atTop(), "the result shows from the top");
   check(topics.size === 5, "five different rounds");
   check(true, `solo game ends with the right score (${right} out of 5)`);
   await page.locator(".bubble").waitFor();

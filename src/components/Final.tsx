@@ -32,6 +32,9 @@ export function Final({ view, token }: RoomProps) {
   const [spoken, setSpoken] = useState(0);
   const length = lineLengthMs(rank.line);
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
     const started = performance.now();
     const timer = setInterval(() => {
       const now = performance.now() - started - 500;

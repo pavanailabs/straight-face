@@ -7,7 +7,7 @@ import { Lineup } from "./Lineup";
 
 // A taste of the game. The answers aren't here: you have to play for those.
 const TEASER: { character: CharacterId; line: string }[] = [
-  { character: "doug", line: "More dog licences say Kevin than Fido. Trust me. I am a human man." },
+  { character: "doug", line: "More dog licenses say Kevin than Fido. Trust me. I am a human man." },
   { character: "marguerite", line: "More dogs are called Max than Bella, darling. I buried a Max." },
   { character: "vinnie", line: "More dogs are called Batman than Chewbacca. I know a guy." },
 ];

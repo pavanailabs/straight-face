@@ -13,7 +13,7 @@ const MAX_VOTES = MAX_PLAYERS * ROUNDS_PER_GAME;
 const POINTS_RIGHT = 100;
 const POINTS_QUICK = 50;
 /** If the host walks away, the game carries on by itself. */
-const AUTO_NEXT_MS = 45_000;
+const AUTO_NEXT_MS = 60_000;
 // No vowels, so a code can't spell anything, and no letters that look like others.
 const CODE_LETTERS = "BCDFGHJKMNPQRSTVWXZ";
 

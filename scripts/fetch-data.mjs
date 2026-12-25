@@ -40,10 +40,10 @@ const TABLES = [
   },
   {
     file: "dog_names", id: "nu7n-tubp",
-    note: "Licences counted by name, so it loads quickly on a phone. Names on fewer than 5 licences and blank entries such as \"Unknown\" are left out. One dog can have several licences over the years.",
-    columns: [["name", "TEXT"], ["licences", "INTEGER"]],
-    query: "select upper(animalname) as name, count(*) as licences where animalname is not null group by name having licences >= 5 order by licences desc limit 20000",
-    row: (r) => [String(r.name).trim(), Number(r.licences)],
+    note: "Licenses counted by name, so it loads quickly on a phone. Names on fewer than 5 licenses and blank entries such as \"Unknown\" are left out. One dog can have several licenses over the years.",
+    columns: [["name", "TEXT"], ["licenses", "INTEGER"]],
+    query: "select upper(animalname) as name, count(*) as licenses where animalname is not null group by name having licenses >= 5 order by licenses desc limit 20000",
+    row: (r) => [String(r.name).trim(), Number(r.licenses)],
     keep: (row) => row[0] && !NOT_A_NAME.has(row[0]),
   },
   {

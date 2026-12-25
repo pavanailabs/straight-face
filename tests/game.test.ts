@@ -134,7 +134,7 @@ describe("a game with friends", () => {
     const t = setup();
     const code = await partyOfTwo(t);
     for (const token of [ANA, BEN]) await t.mutation(api.game.vote, { code, token, roundIndex: 0, position: 0 });
-    vi.advanceTimersByTime(46_000);
+    vi.advanceTimersByTime(61_000);
     await t.finishInProgressScheduledFunctions();
     expect(await see(t, code, BEN)).toMatchObject({ status: "round", roundIndex: 1 });
   });

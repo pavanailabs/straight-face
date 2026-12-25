@@ -51,7 +51,8 @@ button:disabled { cursor: default; }
 .placard.mine { background: var(--yellow); color: var(--ink); }
 .placard.mine b { color: var(--ink); }
 
-.bubble-row { min-height: 104px; display: flex; align-items: flex-end; width: 100%; max-width: 900px; margin: 0 auto 14px; }
+/* Tall enough for the longest line, so the voting cards never move under a thumb. */
+.bubble-row { min-height: 126px; display: flex; align-items: flex-end; width: 100%; max-width: 900px; margin: 0 auto 14px; }
 .bubble-row[data-speaker="1"] { justify-content: center; }
 .bubble-row[data-speaker="2"] { justify-content: flex-end; }
 .bubble { position: relative; max-width: min(100%, 440px); padding: 12px 16px; background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; font-weight: 600; font-size: 1.04rem; line-height: 1.32; text-wrap: pretty; }
@@ -112,9 +113,8 @@ button:disabled { cursor: default; }
 .wordmark { padding: 6px 0; background: none; border: 0; font-family: var(--display); font-size: 0.95rem; color: var(--yellow); }
 .score { min-width: 72px; text-align: right; }
 .topic { padding: 9px 16px; background: var(--yellow); font-weight: 650; text-align: center; line-height: 1.25; text-wrap: balance; }
-.panel { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 16px 14px 28px; color: var(--paper); }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; margin-bottom: 4px; font-weight: 650; }
-.panel-head[hidden] { display: none; }
+.panel { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 4px 14px 28px; color: var(--paper); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 62px; margin-bottom: 4px; font-weight: 650; position: sticky; top: 0; z-index: 4; background: var(--ink); }
 .timer { flex: 0 0 90px; height: 10px; background: var(--ink-soft); border-radius: 5px; overflow: hidden; }
 .timer i { display: block; height: 100%; background: var(--yellow); }
 .claims { display: grid; gap: 10px; }
@@ -146,8 +146,24 @@ pre { overflow-x: auto; padding: 12px; background: var(--ink); color: #d8f3e3; b
 .source { font-size: 0.8rem; line-height: 1.5; color: #c4c3dc; max-width: 70ch; }
 .source a { color: inherit; }
 
+/* Phones with the browser's own bars showing: everything needed to vote fits on one screen. */
+@media (max-width: 759px) and (max-height: 760px) {
+  .round .wall { padding-top: 8px; }
+  .round .bubble-row { min-height: 104px; margin-bottom: 12px; }
+  .round .bubble { font-size: 0.94rem; padding: 8px 13px; }
+  .round .character { max-height: 112px; }
+  .round .topbar { padding-block: 2px; }
+  .round .topic { padding-block: 6px; font-size: 0.94rem; }
+  .panel-head { min-height: 52px; }
+  .panel-head .button { min-height: 44px; padding-block: 6px; }
+  .claims { gap: 7px; }
+  .claim-body { min-height: 58px; padding: 6px 12px; }
+  .claim-text { font-size: 0.94rem; }
+  .claim-who { font-size: 0.78rem; }
+}
+
 @media (min-width: 760px) {
-  .bubble { font-size: 1.15rem; }
+  .bubble { font-size: 1.15rem; max-width: 520px; }
   .bubble::after { left: 110px; }
   .bubble-row[data-speaker="2"] .bubble::after { right: 110px; }
   .placard { font-size: 1rem; padding: 7px 16px; }

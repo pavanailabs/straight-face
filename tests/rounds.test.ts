@@ -43,7 +43,7 @@ describe("the fact checker", () => {
 describe("the script", () => {
   const spoken = ROUNDS.flatMap((r) => r.claims.flatMap((c) => [c.line, c.quip]));
   test("every line is short enough to stay funny and fits the bubble", () => {
-    for (const line of spoken) expect(line.split(" ").length, line).toBeLessThanOrEqual(24);
+    for (const line of spoken) expect(line.length, line).toBeLessThanOrEqual(100);
   });
   test("nobody tells the same joke twice", () => {
     expect(new Set(spoken).size).toBe(spoken.length);

@@ -37,7 +37,7 @@ export const ROUNDS: Round[] = [
     claims: [
       {
         character: "pip",
-        line: "Three moans! In the whole squirrel census, they only wrote down three moans! And two of them were me, and I'm fine!",
+        line: "Three moans! In the whole squirrel census, just three moans! And two were me, and I'm fine!",
         quip: "I told you I'm fine! I'm fine! Why is everyone looking at me?",
         claim: "Only three sightings recorded a squirrel moaning.",
         sql: `SELECT SUM(moans) AS moaning,
@@ -49,7 +49,7 @@ FROM squirrels`,
       },
       {
         character: "vinnie",
-        line: "More squirrels walked up to people than ran away. You know why? Bagels. I taught them that. You're welcome.",
+        line: "More squirrels walked up to people than ran away. Know why? Bagels. I taught them that.",
         quip: "Okay, so they ran. From me. It was one time.",
         claim: "More squirrels came up to people than ran away.",
         sql: `SELECT SUM(approaches) AS came_up,
@@ -61,7 +61,7 @@ FROM squirrels`,
       },
       {
         character: "biscuit",
-        line: "Black squirrels were spotted more often than cinnamon ones. I keep a list. Don't ask what the list is for.",
+        line: "Black squirrels were spotted more often than cinnamon ones. I keep a list. Don't ask.",
         quip: "I slept through the cinnamon ones. I'd do it again.",
         claim: "Black squirrels were spotted more often than cinnamon ones.",
         sql: `SELECT SUM(fur = 'Black')    AS black,
@@ -80,12 +80,12 @@ FROM squirrels`,
     claims: [
       {
         character: "doug",
-        line: "As a human man, I enjoy dog. More dog licences say Kevin than Fido. Kevin is my name. Doug. Doug is my name.",
+        line: "As a human man, I enjoy dog. More dog licenses say Kevin than Fido. I am Kevin. Doug. I am Doug.",
         quip: "Correct. I must now go home to my wife, Linda, who is also human.",
-        claim: "More dog licences say Kevin than Fido.",
-        sql: `SELECT kevin.licences AS kevin,
-       fido.licences  AS fido,
-       kevin.licences > fido.licences AS claim_is_true
+        claim: "More dog licenses say Kevin than Fido.",
+        sql: `SELECT kevin.licenses AS kevin,
+       fido.licenses  AS fido,
+       kevin.licenses > fido.licenses AS claim_is_true
 FROM dog_names AS kevin, dog_names AS fido
 WHERE kevin.name = 'KEVIN' AND fido.name = 'FIDO'`,
         isTrue: true,
@@ -93,12 +93,12 @@ WHERE kevin.name = 'KEVIN' AND fido.name = 'FIDO'`,
       },
       {
         character: "marguerite",
-        line: "More dog licences say Max than Bella, darling. I was married to a Max. He went out for cheese.",
+        line: "More dog licenses say Max than Bella, darling. I was married to a Max. He went out for cheese.",
         quip: "I've lied to far better people than you, darling.",
-        claim: "More dog licences say Max than Bella.",
-        sql: `SELECT max.licences   AS max,
-       bella.licences AS bella,
-       max.licences > bella.licences AS claim_is_true
+        claim: "More dog licenses say Max than Bella.",
+        sql: `SELECT max.licenses   AS max,
+       bella.licenses AS bella,
+       max.licenses > bella.licenses AS claim_is_true
 FROM dog_names AS max, dog_names AS bella
 WHERE max.name = 'MAX' AND bella.name = 'BELLA'`,
         isTrue: false,
@@ -108,10 +108,10 @@ WHERE max.name = 'MAX' AND bella.name = 'BELLA'`,
         character: "vinnie",
         line: "More dogs are licensed as Batman than Chewbacca. I know a guy. The guy is a dog. The dog is Batman.",
         quip: "A dog told me that. You're gonna blame me for what a dog said?",
-        claim: "More dog licences say Batman than Chewbacca.",
-        sql: `SELECT batman.licences    AS batman,
-       chewbacca.licences AS chewbacca,
-       batman.licences > chewbacca.licences AS claim_is_true
+        claim: "More dog licenses say Batman than Chewbacca.",
+        sql: `SELECT batman.licenses    AS batman,
+       chewbacca.licenses AS chewbacca,
+       batman.licenses > chewbacca.licenses AS claim_is_true
 FROM dog_names AS batman, dog_names AS chewbacca
 WHERE batman.name = 'BATMAN' AND chewbacca.name = 'CHEWBACCA'`,
         isTrue: false,
@@ -126,7 +126,7 @@ WHERE batman.name = 'BATMAN' AND chewbacca.name = 'CHEWBACCA'`,
     claims: [
       {
         character: "vinnie",
-        line: "Illegal roosters get more complaints than snakes, ferrets and monkeys put together. My cousin Tony's a rooster. He's not allowed in Queens.",
+        line: "Roosters get more complaints than snakes, ferrets and monkeys combined. My cousin Tony's a rooster.",
         quip: "Tony's gonna be so proud. And so loud. At four in the morning.",
         claim: "Illegal roosters get more complaints than snakes, ferrets and monkeys put together.",
         sql: `SELECT SUM(CASE WHEN detail = 'Rooster' THEN complaints END) AS roosters,
@@ -156,7 +156,7 @@ WHERE kind = 'Illegal Animal Kept as Pet'`,
       },
       {
         character: "biscuit",
-        line: "Nobody has ever been reported for keeping an iguana. And if they were, nobody's going to find the paperwork.",
+        line: "Nobody has ever been reported for keeping an iguana. And nobody's going to find the paperwork.",
         quip: "Somebody talked. I think it was the iguana.",
         claim: "Nobody has ever been reported for keeping an iguana.",
         sql: `SELECT SUM(complaints) AS iguana_complaints,
@@ -175,7 +175,7 @@ WHERE kind = 'Illegal Animal Kept as Pet' AND detail = 'Iguana'`,
     claims: [
       {
         character: "marguerite",
-        line: "There are more Irish restaurants than vegan ones, darling. I've been thrown out of all of them. The Irish cried.",
+        line: "There are more Irish restaurants than vegan ones, darling. I've been thrown out of all of them.",
         quip: "The truth. How vulgar. It won't happen again.",
         claim: "There are more Irish restaurants than vegan ones.",
         sql: `SELECT irish.restaurants AS irish,
@@ -188,7 +188,7 @@ WHERE irish.cuisine = 'Irish' AND vegan.cuisine = 'Vegan'`,
       },
       {
         character: "vinnie",
-        line: "There are more pizza places than Chinese restaurants. I've had the crust at every single one. That's called research.",
+        line: "There are more pizza places than Chinese restaurants. I've had the crust at every one. Research.",
         quip: "You try counting with no fingers.",
         claim: "There are more pizza places than Chinese restaurants.",
         sql: `SELECT pizza.restaurants   AS pizza,
@@ -201,7 +201,7 @@ WHERE pizza.cuisine = 'Pizza' AND chinese.cuisine = 'Chinese'`,
       },
       {
         character: "doug",
-        line: "There are more bagel and pretzel shops than donut shops. I go in the front door, on two legs, like everybody.",
+        line: "There are more bagel and pretzel shops than donut shops. I use the front door, on two legs.",
         quip: "I was thinking of bins. Banks! I was thinking of banks.",
         claim: "There are more bagel and pretzel shops than donut shops.",
         sql: `SELECT bagels.restaurants AS bagels_and_pretzels,
@@ -221,7 +221,7 @@ WHERE bagels.cuisine = 'Bagels/Pretzels' AND donuts.cuisine = 'Donuts'`,
     claims: [
       {
         character: "biscuit",
-        line: "Loud televisions get more complaints than ice cream trucks. I sit on the remote. That's what power is.",
+        line: "Loud televisions get more complaints than ice cream trucks. I sit on the remote. That's power.",
         quip: "I told the truth. I was tired.",
         claim: "Loud televisions get more complaints than ice cream trucks.",
         sql: `SELECT SUM(CASE WHEN detail = 'Loud Television'
@@ -238,7 +238,7 @@ WHERE kind LIKE 'Noise%'`,
       },
       {
         character: "pip",
-        line: "Barking dogs get more noise complaints than helicopters! I've been chased by both! The dog was so much louder!",
+        line: "Barking dogs get more noise complaints than helicopters! I've been chased by both! Dogs are louder!",
         quip: "The dogs paid me! In nuts! I buried them! I don't know where!",
         claim: "Barking dogs get more noise complaints than helicopters.",
         sql: `SELECT SUM(CASE WHEN detail LIKE '%Barking Dog%' OR detail = 'Dog'
@@ -295,7 +295,7 @@ FROM street_trees`,
       },
       {
         character: "marguerite",
-        line: "There are more ginkgos than cherry trees, darling. The ginkgo smells like my second husband. Towards the end.",
+        line: "There are more ginkgos than cherry trees, darling. They smell like my second husband, near the end.",
         quip: "I only know the one tree, darling. My husbands are under it.",
         claim: "There are more ginkgos than cherry trees.",
         sql: `SELECT SUM(CASE WHEN species = 'ginkgo' THEN trees END) AS ginkgos,

@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { VOTE_WINDOW_MS, lineLengthMs, timeline } from "../../shared/timeline";
 import type { RoomProps } from "../App";
@@ -33,6 +33,10 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
 
   const mine = round.myPosition ?? picked;
   const reveal = useReveal(view.answer);
+  // The suspects are the show, so bring them back into view for each new part of it.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [revealed]);
   const waiting = view.players.filter((p) => !p.hasVoted);
   const left = round.voteDeadline === null ? null : Math.max(0, round.voteDeadline - now);
 
@@ -73,9 +77,17 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
       />
 
       <section className="panel">
-        <div className="panel-head" hidden={reveal.done}>
-          {revealed && <span>The records are in</span>}
-          {revealed && <button className="button quiet" onClick={reveal.skip}>Skip the excuses</button>}
+        <div className="panel-head">
+          {revealed && <span>{reveal.done && !view.isHost ? "Waiting for the host to move on" : "The records are in"}</span>}
+          {reveal.done && view.isHost && (
+            <button
+              className="button primary"
+              onClick={() => next({ code: view.code, token, roundIndex: view.roundIndex }).catch((e) => setError(messageFrom(e)))}
+            >
+              {view.roundIndex + 1 === view.roundCount ? "See how you did" : "Next round"}
+            </button>
+          )}
+          {revealed && !reveal.done && <button className="button quiet" onClick={reveal.skip}>Skip the excuses</button>}
           {talking && <span>Listen, then vote</span>}
           {talking && <button className="button quiet" onClick={() => setSkipped(true)}>Skip to the vote</button>}
           {!talking && !revealed && <span>Tap the honest one</span>}
@@ -129,16 +141,6 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
                   </li>
                 ))}
               </ul>
-            )}
-            {view.isHost ? (
-              <button
-                className="button primary"
-                onClick={() => next({ code: view.code, token, roundIndex: view.roundIndex }).catch((e) => setError(messageFrom(e)))}
-              >
-                {view.roundIndex + 1 === view.roundCount ? "See how you did" : "Next round"}
-              </button>
-            ) : (
-              <p className="small">Waiting for the host to move on.</p>
             )}
             {reveal.run && (
               <p className="source">
