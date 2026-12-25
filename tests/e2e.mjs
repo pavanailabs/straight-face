@@ -24,6 +24,12 @@ async function player(name, viewport) {
 }
 const snap = (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 
+/** Hears out the excuses in the first round and skips them after that. */
+async function finishReveal(page, round) {
+  if (round > 1) await page.getByRole("button", { name: "Skip the excuses" }).click();
+  await page.locator(".after").waitFor();
+}
+
 async function vote(page, round, position) {
   await page.getByText(`Round ${round} of 5`).waitFor();
   await page.getByRole("button", { name: "Skip to the vote" }).click();
@@ -53,7 +59,17 @@ async function alone() {
   const topics = new Set();
   for (let round = 1; round <= 5; round++) {
     await vote(page, round, round % 3);
-    await page.locator(".after").waitFor();
+    if (round === 1) {
+      const excuses = new Set();
+      for (let i = 0; i < 3; i++) {
+        await page.locator(".stamp").nth(i).waitFor();
+        await page.waitForTimeout(600);
+        excuses.add(await page.locator(".bubble .visually-hidden").textContent());
+        if (i === 1) await snap(page, "solo-excuse");
+      }
+      check(excuses.size === 3, `all three have the last word (${[...excuses].join(" | ")})`);
+    }
+    await finishReveal(page, round);
     topics.add(await page.locator(".topic").textContent());
     const stamps = await page.locator(".stamp").allTextContents();
     check(stamps.filter((s) => s === "Honest").length === 1 && stamps.filter((s) => s === "Liar").length === 2, `solo round ${round}: one honest, two liars`);
@@ -69,6 +85,9 @@ async function alone() {
   await page.getByText(`${right} out of 5`).waitFor();
   check(topics.size === 5, "five different rounds");
   check(true, `solo game ends with the right score (${right} out of 5)`);
+  await page.locator(".bubble").waitFor();
+  check(true, "a suspect comments on the score");
+  await page.waitForTimeout(1500);
   await snap(page, "solo-final");
   await page.getByRole("button", { name: "Play again" }).click();
   await page.getByText("Round 1 of 5").waitFor();
@@ -99,7 +118,7 @@ async function together() {
       check(names[0].join() === names[1].join(), "both screens show the same line-up");
     }
     await vote(ben, round, 1);
-    await Promise.all([ana, ben].map((p) => p.locator(".after").waitFor()));
+    await Promise.all([ana, ben].map((p) => finishReveal(p, round)));
     if (round === 1) {
       const stamps = await Promise.all([ana, ben].map((p) => p.locator(".stamp").allTextContents()));
       check(stamps[0].join() === stamps[1].join(), "both screens reveal the same answer");

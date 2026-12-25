@@ -19,6 +19,7 @@ function mouthAt(line: string, progress: number) {
   if (progress <= 0 || progress >= 1) return 0;
   const beat = progress * line.length * 0.42;
   const open = Math.abs(Math.sin(beat * 1.7)) * 0.65 + Math.abs(Math.sin(beat * 0.61)) * 0.35;
+  // Nobody talks through a full stop.
   return /[.!?,]/.test(line[Math.floor(progress * line.length)] ?? "") ? 0 : open;
 }
 
@@ -47,8 +48,15 @@ export function Lineup({ cast, speaker, progress, verdicts, myPosition, headline
           const talking = speaker === i;
           const mood: Mood = verdict === null ? (talking ? "talking" : "idle") : verdict ? "honest" : "caught";
           return (
-            <li key={character} className={talking ? "suspect talking" : "suspect"}>
-              <Character id={character} mood={mood} open={talking ? mouthAt(line, progress) : 0} delay={i * 1.3} />
+            <li key={character} className={`suspect ${character} ${talking ? "talking" : ""} ${verdict === false ? "caught" : ""}`}>
+              <Character
+                id={character}
+                mood={mood}
+                open={talking ? mouthAt(line, progress) : 0}
+                delay={i * 1.3}
+                // Everyone watches whoever is talking, except the cat.
+                look={speaker === null || talking || character === "biscuit" ? 0 : Math.sign(speaker - i)}
+              />
               {verdict !== null && <span className={verdict ? "stamp honest" : "stamp liar"}>{verdict ? "Honest" : "Liar"}</span>}
               <span className={myPosition === i ? "placard mine" : "placard"}>
                 <b>{i + 1}</b> {CAST[character].name}

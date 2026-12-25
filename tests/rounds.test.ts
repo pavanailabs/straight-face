@@ -39,3 +39,19 @@ describe("the fact checker", () => {
     expect(checkRound(db, round).join()).toContain("exactly one row");
   });
 });
+
+describe("the script", () => {
+  const spoken = ROUNDS.flatMap((r) => r.claims.flatMap((c) => [c.line, c.quip]));
+  test("every line is short enough to stay funny and fits the bubble", () => {
+    for (const line of spoken) expect(line.split(" ").length, line).toBeLessThanOrEqual(24);
+  });
+  test("nobody tells the same joke twice", () => {
+    expect(new Set(spoken).size).toBe(spoken.length);
+  });
+  test("each line states the numbers' subject, not only the joke", () => {
+    for (const { line, claim } of ROUNDS.flatMap((r) => r.claims)) {
+      const names = claim.match(/\b[A-Z][a-z]+\b/g)!.slice(1);
+      for (const name of names) expect(line).toContain(name);
+    }
+  });
+});

@@ -1,24 +1,22 @@
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
+import type { CharacterId } from "../../convex/content/rounds";
+import { lineLengthMs } from "../../shared/timeline";
 import type { RoomProps } from "../App";
 import { getToken, goHome, goToRoom, messageFrom } from "../lib/session";
 import { Lineup } from "./Lineup";
 
-const CROWD = [
-  { character: "vinnie", line: "" },
-  { character: "marguerite", line: "" },
-  { character: "pip", line: "" },
-] as const;
-
-const RANKS = [
-  "They robbed you blind",
-  "You trust pigeons too much",
-  "You can be reasoned with",
-  "Hard to fool",
-  "Very hard to fool",
-  "Nobody lies to you twice",
+// One verdict for each number right, and who delivers it.
+const RANKS: { title: string; character: CharacterId; line: string }[] = [
+  { title: "A pigeon owns your house now", character: "vinnie", line: "Best customer I ever had. Lovely kitchen, by the way." },
+  { title: "You’d buy a bridge from a rat", character: "marguerite", line: "Darling, are you single? I'm between husbands." },
+  { title: "Doug considers you a friend", character: "doug", line: "We should have lunch, as men. I know a good bin." },
+  { title: "Hard to fool, easy to distract", character: "pip", line: "You got three! Is that good? It feels like a lot! I need to sit down!" },
+  { title: "The pigeon is avoiding you", character: "vinnie", line: "You a cop? You gotta tell me if you're a cop." },
+  { title: "Ms. Biscuit is offering you a job", character: "biscuit", line: "You're hired. Don't touch the register. Don't touch me." },
 ];
+const EXTRAS: CharacterId[] = ["marguerite", "doug", "pip"];
 
 export function Final({ view, token }: RoomProps) {
   const start = useMutation(api.game.start);
@@ -28,7 +26,20 @@ export function Final({ view, token }: RoomProps) {
   const me = view.players.find((p) => p.isMe)!;
   const ranked = [...view.players].sort((a, b) => b.score - a.score);
   const winners = ranked.filter((p) => p.score === ranked[0].score);
-  const right = Math.round((me.right / view.roundCount) * 5);
+  const rank = RANKS[Math.round((me.right / view.roundCount) * 5)];
+  const [left, side] = EXTRAS.filter((c) => c !== rank.character);
+  const cast = [left, rank.character, side].map((character) => ({ character, line: rank.line }));
+  const [spoken, setSpoken] = useState(0);
+  const length = lineLengthMs(rank.line);
+  useEffect(() => {
+    const started = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now() - started - 500;
+      setSpoken(Math.max(0, now / length));
+      if (now > length) clearInterval(timer);
+    }, 50);
+    return () => clearInterval(timer);
+  }, [length]);
 
   async function again() {
     try {
@@ -53,11 +64,11 @@ export function Final({ view, token }: RoomProps) {
   }
   return (
     <main className="home">
-      <Lineup cast={[...CROWD]} speaker={null} progress={0} verdicts={right >= 3 ? [false, false, false] : undefined} />
+      <Lineup cast={cast} speaker={spoken > 0 ? 1 : null} progress={Math.min(1, spoken)} />
       <section className="pitch">
         <p className="label">{party ? "Final scores" : "Your result"}</p>
         <h1>{party ? (winners.length > 1 ? "It’s a tie" : `${winners[0].name} wins`) : `${me.right} out of ${view.roundCount}`}</h1>
-        <p className="hook">{RANKS[right]}</p>
+        <p className="hook">{rank.title}</p>
         {party && (
           <ol className="table">
             {ranked.map((p) => (

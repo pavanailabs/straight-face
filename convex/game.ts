@@ -350,6 +350,7 @@ export const view = query({
             claims: order.map((i) => ({
               isTrue: round.claims[i].isTrue,
               sql: round.claims[i].sql,
+              quip: round.claims[i].quip,
               votedBy: votes.filter((vote) => vote.claim === i).map((vote) => vote.playerId),
               picks: tally?.picks[i] ?? 0,
             })),

@@ -7,11 +7,11 @@ import { Lineup } from "./Lineup";
 
 // A taste of the game. The answers aren't here: you have to play for those.
 const TEASER: { character: CharacterId; line: string }[] = [
-  { character: "doug", line: "More dog licences in this city say Kevin than Fido." },
-  { character: "marguerite", line: "Everyone knows this, darling. Max beats Bella." },
-  { character: "vinnie", line: "More dogs called Batman than Chewbacca. This is a Batman town." },
+  { character: "doug", line: "More dog licences say Kevin than Fido. Trust me. I am a human man." },
+  { character: "marguerite", line: "More dogs are called Max than Bella, darling. I buried a Max." },
+  { character: "vinnie", line: "More dogs are called Batman than Chewbacca. I know a guy." },
 ];
-const BEAT_MS = 3600;
+const BEAT_MS = 4600;
 
 export function Home() {
   const createRoom = useMutation(api.game.createRoom);
@@ -23,10 +23,10 @@ export function Home() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const timer = setInterval(() => setTick((t) => t + 1), 120);
+    const timer = setInterval(() => setTick((t) => t + 1), 60);
     return () => clearInterval(timer);
   }, []);
-  const elapsed = tick * 120;
+  const elapsed = tick * 60;
   const speaker = Math.floor(elapsed / BEAT_MS) % 3;
   const progress = Math.min(1, (elapsed % BEAT_MS) / (BEAT_MS * 0.72));
 
@@ -58,8 +58,8 @@ export function Home() {
         <h1>Straight Face</h1>
         <p className="hook">Three faces. One fact. Who’s lying?</p>
         <p>
-          Three New Yorkers each swear something is true. Two of them are lying. Pick the honest one, then watch the
-          city’s own records settle it.
+          Three upstanding New Yorkers, none of them human (don’t tell Doug), each swear something is true. Two are
+          lying. Pick the honest one, then watch the city’s own records settle it.
         </p>
         <div className="actions">
           <button className="button primary" disabled={busy} onClick={() => void open("solo")}>Play alone</button>

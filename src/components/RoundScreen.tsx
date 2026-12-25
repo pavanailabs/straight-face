@@ -53,21 +53,29 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
   let headline = "Two are lying. Who isn’t?";
   if (talking) headline = "";
   else if (revealed && !reveal.done) headline = "Checking the records…";
-  else if (revealed) headline = mine === null ? "Out of time" : gotIt ? "You saw right through them" : `${CAST[round.claims[mine].character].name} fooled you`;
+  else if (revealed) headline = mine === null ? "Too slow. They got away" : gotIt ? "You saw right through them" : CAST[round.claims[mine].character].fooled;
   else if (mine !== null) headline = "Locked in";
 
   return (
-    <main className={revealed ? "round is-revealed" : "round"}>
+    <main className="round">
       <header className="topbar">
         <button className="wordmark" onClick={goHome} aria-label="Straight Face, leave the game">Straight Face</button>
         <span>Round {view.roundIndex + 1} of {view.roundCount}</span>
         <span className="score">{party ? `${me.score} points` : `${me.right} right`}</span>
       </header>
       <p className="topic">{round.topic}</p>
-      <Lineup cast={round.claims} speaker={speaker} progress={progress} verdicts={reveal.verdicts} myPosition={mine} headline={headline} />
+      <Lineup
+        cast={revealed ? round.claims.map((c, i) => ({ character: c.character, line: view.answer!.claims[i].quip })) : round.claims}
+        speaker={revealed ? reveal.speaker : speaker}
+        progress={revealed ? reveal.progress : progress}
+        verdicts={reveal.verdicts} myPosition={mine}
+        headline={headline}
+      />
 
       <section className="panel">
-        <div className="panel-head">
+        <div className="panel-head" hidden={reveal.done}>
+          {revealed && <span>The records are in</span>}
+          {revealed && <button className="button quiet" onClick={reveal.skip}>Skip the excuses</button>}
           {talking && <span>Listen, then vote</span>}
           {talking && <button className="button quiet" onClick={() => setSkipped(true)}>Skip to the vote</button>}
           {!talking && !revealed && <span>Tap the honest one</span>}
@@ -90,7 +98,7 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
               <>
                 <b className="claim-number" aria-hidden="true">{i + 1}</b>
                 <span className="claim-text">
-                  <span className="claim-who">{CAST[claim.character].name}{mine === i ? ", your pick" : ""}</span>
+                  <span className="claim-who">{CAST[claim.character].name}, {mine === i ? "your pick" : CAST[claim.character].billing}</span>
                   {heard(i) ? claim.claim : "…"}
                 </span>
               </>

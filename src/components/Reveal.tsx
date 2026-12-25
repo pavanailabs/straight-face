@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import type { View } from "../App";
+import { lineLengthMs } from "../../shared/timeline";
 import { runHere, type LocalRun } from "../lib/sql";
 
 const FIRST_MS = 700;
-const EACH_MS = 1100;
-const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PAUSE_MS = 450;
 
-/** Runs the queries on this device, then shows the two liars and finally the honest one. */
+/**
+ * Runs the queries on this device, then gives the two liars and finally the honest one
+ * their moment: a stamp, the numbers, and one last thing to say for themselves.
+ */
 export function useReveal(answer: View["answer"]) {
   const [run, setRun] = useState<LocalRun | null>(null);
   const [failed, setFailed] = useState(false);
-  const [shown, setShown] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
   const ready = run !== null || failed;
   const key = answer === null ? null : answer.claims.map((c) => c.sql).join();
 
@@ -26,15 +29,38 @@ export function useReveal(answer: View["answer"]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  useEffect(() => {
-    if (!ready || shown >= 3) return;
-    const timer = setTimeout(() => setShown((n) => n + 1), reducedMotion() ? 0 : shown === 0 ? FIRST_MS : EACH_MS);
-    return () => clearTimeout(timer);
-  }, [ready, shown]);
-
   const order = answer ? [0, 1, 2].sort((a, b) => Number(answer.claims[a].isTrue) - Number(answer.claims[b].isTrue)) : [];
-  const verdicts = [0, 1, 2].map((i) => (answer && order.indexOf(i) < shown && order.includes(i) ? answer.claims[i].isTrue : null));
-  return { run, failed, verdicts, done: shown >= 3 };
+  let end = FIRST_MS;
+  const beats = order.map((position) => {
+    const beat = { position, startMs: end, endMs: end + lineLengthMs(answer!.claims[position].quip) };
+    end = beat.endMs + PAUSE_MS;
+    return beat;
+  });
+  const done = answer !== null && elapsed >= end;
+
+  useEffect(() => {
+    if (!ready || done) return;
+    const started = performance.now() - elapsed;
+    const timer = setInterval(() => setElapsed(performance.now() - started), 50);
+    return () => clearInterval(timer);
+    // `elapsed` is only read when the clock starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, done]);
+
+  const current = done ? undefined : beats.find((b) => elapsed >= b.startMs && elapsed < b.endMs + PAUSE_MS);
+  const verdicts = [0, 1, 2].map((i) => {
+    const beat = beats.find((b) => b.position === i);
+    return beat && elapsed >= beat.startMs ? answer!.claims[i].isTrue : null;
+  });
+  return {
+    run,
+    failed,
+    verdicts,
+    done,
+    speaker: current?.position ?? null,
+    progress: current ? Math.min(1, (elapsed - current.startMs) / (current.endMs - current.startMs)) : 0,
+    skip: () => setElapsed(Number.MAX_SAFE_INTEGER),
+  };
 }
 
 const label = (name: string) => name.replaceAll("_", " ");

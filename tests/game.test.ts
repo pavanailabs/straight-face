@@ -47,7 +47,7 @@ describe("secrecy", () => {
     expect(ben.status).toBe("round");
     expect(ben.answer).toBeNull();
     const sent = JSON.stringify(ben);
-    for (const secret of ["isTrue", "claim_is_true", "SELECT", ANA, BEN]) expect(sent).not.toContain(secret);
+    for (const secret of ["isTrue", "claim_is_true", "SELECT", "quip", ANA, BEN]) expect(sent).not.toContain(secret);
     const ana = ben.players.find((p) => p.name === "Ana")!;
     expect(ana).toMatchObject({ hasVoted: true, score: 0, right: 0, points: null });
   });

@@ -1,15 +1,31 @@
 import { useMutation } from "convex/react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
+import type { CharacterId } from "../../convex/content/rounds";
+import { lineLengthMs } from "../../shared/timeline";
 import type { RoomProps, View } from "../App";
 import { getName, messageFrom, saveName } from "../lib/session";
 import { Lineup } from "./Lineup";
 
-const WAITING = [
-  { character: "biscuit", line: "" },
-  { character: "pip", line: "" },
-  { character: "doug", line: "" },
-] as const;
+const WAITING: { character: CharacterId; line: string }[] = [
+  { character: "biscuit", line: "Take your time. I live here." },
+  { character: "pip", line: "Is it starting? Did it start? Did I miss it?" },
+  { character: "doug", line: "I am also waiting, with my normal human patience." },
+];
+const BEAT_MS = 5200;
+
+/** The suspects make small talk until the game starts. */
+function WaitingRoom() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const started = performance.now();
+    const timer = setInterval(() => setAt(performance.now() - started), 60);
+    return () => clearInterval(timer);
+  }, []);
+  const speaker = Math.floor(at / BEAT_MS) % 3;
+  const progress = Math.min(1, (at % BEAT_MS) / lineLengthMs(WAITING[speaker].line));
+  return <Lineup cast={WAITING} speaker={speaker} progress={progress} />;
+}
 
 export function Join({ view, token }: RoomProps) {
   const joinRoom = useMutation(api.game.joinRoom);
@@ -31,7 +47,7 @@ export function Join({ view, token }: RoomProps) {
   const host = view.players.find((p) => p.isHost)?.name;
   return (
     <main className="home">
-      <Lineup cast={[...WAITING]} speaker={null} progress={0} />
+      <WaitingRoom />
       <section className="pitch">
         <h1>{host ? `${host} wants you to spot a liar` : "Can you spot a liar?"}</h1>
         <p>Three characters each swear something is true. Two are lying. Pick the honest one.</p>
@@ -63,7 +79,7 @@ export function Lobby({ view, token }: RoomProps) {
   }
   return (
     <main className="home">
-      <Lineup cast={[...WAITING]} speaker={null} progress={0} />
+      <WaitingRoom />
       <section className="pitch">
         <p className="label">Room code</p>
         <h1 className="big-code" aria-label={view.code.split("").join(" ")}>{view.code}</h1>
