@@ -1,0 +1,95 @@
+import { useMutation } from "convex/react";
+import { useState, type FormEvent } from "react";
+import { api } from "../../convex/_generated/api";
+import type { RoomProps, View } from "../App";
+import { getName, messageFrom, saveName } from "../lib/session";
+import { Lineup } from "./Lineup";
+
+const WAITING = [
+  { character: "biscuit", line: "" },
+  { character: "pip", line: "" },
+  { character: "doug", line: "" },
+] as const;
+
+export function Join({ view, token }: RoomProps) {
+  const joinRoom = useMutation(api.game.joinRoom);
+  const [name, setName] = useState(getName);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function join(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      saveName(name);
+      await joinRoom({ code: view.code, token, name });
+    } catch (e) {
+      setError(messageFrom(e));
+      setBusy(false);
+    }
+  }
+  const host = view.players.find((p) => p.isHost)?.name;
+  return (
+    <main className="home">
+      <Lineup cast={[...WAITING]} speaker={null} progress={0} />
+      <section className="pitch">
+        <h1>{host ? `${host} wants you to spot a liar` : "Can you spot a liar?"}</h1>
+        <p>Three characters each swear something is true. Two are lying. Pick the honest one.</p>
+        <form className="inline-form" onSubmit={join}>
+          <label htmlFor="name">Your name</label>
+          <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" autoFocus required />
+          <button className="button primary" disabled={busy}>Join room {view.code}</button>
+        </form>
+        <p className="error" role="alert">{error}</p>
+      </section>
+    </main>
+  );
+}
+
+export function Lobby({ view, token }: RoomProps) {
+  const start = useMutation(api.game.start);
+  const [note, setNote] = useState("");
+  const link = `${location.origin}${location.pathname}#/${view.code}`;
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: "Straight Face", text: "Bet you can't spot the liar.", url: link });
+      else {
+        await navigator.clipboard.writeText(link);
+        setNote("Link copied.");
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setNote(link);
+    }
+  }
+  return (
+    <main className="home">
+      <Lineup cast={[...WAITING]} speaker={null} progress={0} />
+      <section className="pitch">
+        <p className="label">Room code</p>
+        <h1 className="big-code" aria-label={view.code.split("").join(" ")}>{view.code}</h1>
+        <Roster view={view} />
+        <div className="actions">
+          {view.isHost && (
+            <button className="button primary" onClick={() => start({ code: view.code, token }).catch((e) => setNote(messageFrom(e)))}>
+              {view.players.length > 1 ? "Start the game" : "Start without waiting"}
+            </button>
+          )}
+          <button className="button" onClick={() => void share()}>Invite friends</button>
+        </div>
+        <p role="status" className="small">
+          {note || (view.isHost ? "Everyone plays on their own phone." : "Waiting for the host to start.")}
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function Roster({ view }: { view: View }) {
+  return (
+    <ul className="roster" aria-label="Players">
+      {view.players.map((p) => (
+        <li key={p.id} className="chip" data-colour={p.colour % 6}>{p.name}{p.isMe ? " (you)" : ""}</li>
+      ))}
+    </ul>
+  );
+}
