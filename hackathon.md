@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-25T10:24:43Z
+- **Last updated:** 2026-12-25T10:28:53Z
 
 ## Partner evidence
 
@@ -49,3 +49,12 @@ wall. The final score now gets a comment from a suspect. The Liar stamp hid the
 moustache on phones at first, so it moved (`convex/content/rounds.ts`,
 `convex/game.ts`, `src/components/Character.tsx`, `src/components/Reveal.tsx`,
 `src/components/Final.tsx`, `src/styles.css`).
+
+### 2026-12-25 - 45cab4f
+The new jokes were longer, and measuring showed the speech bubble pushing the voting
+cards up to 45 px while people were trying to tap them. Cut every line to 100 characters
+or fewer and reserved the space, so the cards now stay still. On a 390 by 664 window all
+three cards fit without scrolling, each new part of a round starts with the suspects in
+view, and the next button stays on screen. Tested in phone-sized browser windows, not
+yet on a phone (`convex/content/rounds.ts`, `src/components/RoundScreen.tsx`,
+`src/styles.css`, `tests/rounds.test.ts`, `tests/e2e.mjs`).
