@@ -33,6 +33,15 @@ describe("tells", () => {
     expect(tells).toContainEqual({ kind: "pause", ms: 900, word: 6 });
     expect(wobble).toBeGreaterThanOrEqual(LYING_FROM);
   });
+  // What AssemblyAI returned for a recording with 0.9 and 0.6 seconds of real silence in it.
+  test("finds both pauses in a real transcript", () => {
+    const real = [["New", 0, 218], ["York", 228, 538], ["has,", 548, 830], ["um,", 1000, 1390], ["more", 1480, 1790], ["dogs", 1800, 2070], ["called", 2080, 2590], ["Fido", 3400, 4030], ["than,", 4200, 4600], ["uh,", 5000, 5390], ["Kevin.", 5560, 6030]] as const;
+    const { tells } = readTells(real.map(([text, start, end]) => ({ text, start, end })), NAMES);
+    expect(tells.map((t) => t.kind)).toEqual(["filler", "pause", "pause", "filler"]);
+  });
+  test("an um between two tries at a word is still a restart", () => {
+    expect(readTells(say("more dogs called, um, called Kevin than Fido"), NAMES).tells.map((t) => t.kind)).toEqual(["filler", "restart"]);
+  });
   test("notices a long wait, a rush and a name that was never said", () => {
     expect(readTells(say("New:1500 York has more Kevins than Fido"), NAMES).tells[0]).toEqual({ kind: "wait", ms: 1800 });
     expect(readTells(say("New York has more dogs called Kevin than Fido", 150, 20), NAMES).tells[0].kind).toBe("rushed");

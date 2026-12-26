@@ -12,8 +12,10 @@ export type Tell =
 export type Reading = { tells: Tell[]; wobble: number; wordsPerMinute: number };
 
 const LONG_WAIT_MS = 1200;
-const LONG_PAUSE_MS = 450;
-const RUSHED = 215;
+// Word times spread a little into the silence around them: in test recordings, a real
+// half-second pause left a gap of about 400 ms, and flowing speech left about 10.
+const LONG_PAUSE_MS = 350;
+const RUSHED = 240;
 const WEIGHT: Record<Tell["kind"], number> = { wait: 14, pause: 16, filler: 20, restart: 20, rushed: 18, dodge: 24 };
 
 const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "");
@@ -41,12 +43,16 @@ export function readTells(words: HeardWord[], names: string[]): Reading {
   const tells: Tell[] = [];
   if (words.length === 0) return { tells, wobble: 0, wordsPerMinute: 0 };
   if (words[0].start >= LONG_WAIT_MS) tells.push({ kind: "wait", ms: Math.round(words[0].start) });
+  let lastSaid = "";
   words.forEach((word, i) => {
     const before = words[i - 1];
     if (before && word.start - before.end >= LONG_PAUSE_MS) tells.push({ kind: "pause", ms: Math.round(word.start - before.end), word: i });
     if (isFiller(word.text)) tells.push({ kind: "filler", word: i });
-    else if (/[a-z][-–—]$/i.test(word.text) || (before && plain(before.text) !== "" && plain(before.text) === plain(word.text))) {
-      tells.push({ kind: "restart", word: i });
+    else {
+      // "called, um, called" is a restart too, so an "um" in between doesn't count.
+      const said = plain(word.text);
+      if (/[a-z][-–—]$/i.test(word.text) || (said !== "" && said === lastSaid)) tells.push({ kind: "restart", word: i });
+      lastSaid = said;
     }
   });
   const minutes = (words[words.length - 1].end - words[0].start) / 60_000;
