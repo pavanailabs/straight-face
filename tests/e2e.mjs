@@ -9,6 +9,8 @@ const url = process.argv[2] ?? "http://127.0.0.1:5199/";
 const shots = process.argv[3];
 const executablePath = process.env.CHROMIUM_PATH ?? process.env.CH;
 const browser = await chromium.launch(executablePath && existsSync(executablePath) ? { executablePath } : {});
+// Set DEPLOYMENT to test a site that uses an online server.
+const onServer = process.env.DEPLOYMENT ? ["--deployment", process.env.DEPLOYMENT] : [];
 const problems = [];
 const check = (ok, what) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
@@ -163,7 +165,7 @@ async function together() {
   const code = /[A-Z]{4}$/.exec(ben.url())[0];
   await ana.getByRole("button", { name: "Now you take the stand" }).click();
   await ana.getByRole("button", { name: `Back to room ${code}` }).waitFor();
-  const convex = (...args) => execFileSync("npx", ["convex", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const convex = (...args) => execFileSync("npx", ["convex", ...args, ...onServer], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   const claim = { topic: "dogs", a: "Fido", b: "Kevin" };
   const slug = JSON.parse(convex("run", "stand:testify", JSON.stringify({ token: "e2e-stand-token-0001", name: "Ana", character: "vinnie", claim, roomCode: code })));
   const row = JSON.parse(convex("data", "statements", "--limit", "5", "--order", "desc", "--format", "jsonArray")).find((r) => r.slug === slug);

@@ -12,7 +12,9 @@ const check = (ok, what) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
   if (!ok) problems.push(what);
 };
-const convex = (...args) => execFileSync("npx", ["convex", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+// Set DEPLOYMENT to test a site that uses an online server.
+const onServer = process.env.DEPLOYMENT ? ["--deployment", process.env.DEPLOYMENT] : [];
+const convex = (...args) => execFileSync("npx", ["convex", ...args, ...onServer], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 const real = /^ASSEMBLYAI_API_KEY$/m.test(convex("env", "list"));
 console.log(real ? "Using the real AssemblyAI." : "No AssemblyAI key: using stand-in word times.");
 const WORDS = [["New", 60, 220], ["York", 220, 480], ["has,", 480, 760], ["um,", 900, 1180], ["more", 1300, 1500], ["dogs", 1500, 1800], ["called", 1800, 2100], ["Fido,", 3050, 3500], ["than", 3560, 3800], ["uh,", 4450, 4700], ["Kevin.", 4800, 5300]].map(([text, start, end]) => ({ text, start, end }));
