@@ -2,6 +2,7 @@
 // the suspect's portrait say it. Everything here is internal, so only someone with access
 // to the deployment can run it (`npx convex run studio:...`) and visitors can't spend money.
 import { ConvexError, v } from "convex/values";
+import { wavFrom } from "../shared/wav";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
@@ -39,24 +40,7 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-/** Adds the header that turns raw 16-bit mono samples into a WAV file. */
-export function toWav(samples: Uint8Array<ArrayBuffer>): Blob {
-  const header = new DataView(new ArrayBuffer(44));
-  const text = (at: number, s: string) => [...s].forEach((c, i) => header.setUint8(at + i, c.charCodeAt(0)));
-  text(0, "RIFF");
-  header.setUint32(4, 36 + samples.length, true);
-  text(8, "WAVEfmt ");
-  header.setUint32(16, 16, true);
-  header.setUint16(20, 1, true);
-  header.setUint16(22, 1, true);
-  header.setUint32(24, SAMPLE_RATE, true);
-  header.setUint32(28, SAMPLE_RATE * 2, true);
-  header.setUint16(32, 2, true);
-  header.setUint16(34, 16, true);
-  text(36, "data");
-  header.setUint32(40, samples.length, true);
-  return new Blob([header.buffer, samples], { type: "audio/wav" });
-}
+export const toWav = (samples: Uint8Array<ArrayBuffer>) => new Blob([wavFrom(samples, SAMPLE_RATE)], { type: "audio/wav" });
 
 export async function speak(text: string, voice: string) {
   const response = await fetch("https://tts.us.assemblyai.com/v1/speech/events", {

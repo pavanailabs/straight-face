@@ -1,10 +1,11 @@
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { CharacterId } from "../../convex/content/rounds";
 import { lineLengthMs } from "../../shared/timeline";
 import type { RoomProps } from "../App";
-import { getToken, goHome, goToRoom, messageFrom } from "../lib/session";
+import { getToken, goHome, goToRoom, goToStand, goToStatement, linkTo, messageFrom, share } from "../lib/session";
+import { CAST } from "./Character";
 import { Lineup } from "./Lineup";
 
 // One verdict for each number right, and who delivers it.
@@ -52,19 +53,8 @@ export function Final({ view, token }: RoomProps) {
       setNote(messageFrom(e));
     }
   }
-  async function share() {
-    const text = `I found the honest one ${me.right} times out of ${view.roundCount} in Straight Face. Three faces, one fact, who's lying?`;
-    const url = `${location.origin}${location.pathname}`;
-    try {
-      if (navigator.share) await navigator.share({ text, url });
-      else {
-        await navigator.clipboard.writeText(`${text} ${url}`);
-        setNote("Copied.");
-      }
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") setNote("Couldn't share from this browser.");
-    }
-  }
+  const result = `I found the honest one ${me.right} times out of ${view.roundCount} in Straight Face. Can you?`;
+  const onTheStand = useQuery(api.stand.inRoom, party ? { code: view.code, token } : "skip") ?? [];
   return (
     <main className="home">
       <Lineup cast={cast} speaker={spoken > 0 ? 1 : null} progress={Math.min(1, spoken)} />
@@ -83,9 +73,19 @@ export function Final({ view, token }: RoomProps) {
             ))}
           </ol>
         )}
+        {onTheStand.length > 0 && (
+          <ul className="witnesses" aria-label="On the stand">
+            {onTheStand.map((s) => (
+              <li key={s.slug}>
+                <button className="button" onClick={() => goToStatement(s.slug)}>{s.isMine ? "Your statement" : `${s.name} swears it’s true, through ${CAST[s.character].name}`}</button>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="actions">
-          {(!party || view.isHost) && <button className="button primary" onClick={() => void again()}>Play again</button>}
-          <button className="button" onClick={() => void share()}>Share your result</button>
+          <button className="button primary" onClick={() => goToStand(party ? view.code : undefined)}>Now you take the stand</button>
+          {(!party || view.isHost) && <button className="button" onClick={() => void again()}>Play again</button>}
+          <button className="button quiet" onClick={() => void share(result, linkTo("")).then(setNote)}>Share your result</button>
           <button className="button quiet" onClick={goHome}>Leave</button>
         </div>
         <p role="status" className="small">{note || (party && !view.isHost ? "The host can start another game." : "")}</p>

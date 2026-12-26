@@ -3,14 +3,14 @@ import { useSyncExternalStore } from "react";
 
 // Private windows can refuse storage. The game still works; a refresh just forgets you.
 const memory = new Map<string, string>();
-function read(key: string) {
+export function read(key: string) {
   try {
     return localStorage.getItem(key) ?? memory.get(key) ?? null;
   } catch {
     return memory.get(key) ?? null;
   }
 }
-function write(key: string, value: string) {
+export function write(key: string, value: string) {
   memory.set(key, value);
   try {
     localStorage.setItem(key, value);
@@ -28,8 +28,10 @@ export function getToken(): string {
 export const getName = () => read("sf-name") ?? "";
 export const saveName = (name: string) => write("sf-name", name.trim());
 
-/** Room links look like #/BKTR, because GitHub Pages can't route real paths. */
-export function useRoomCode(): string | null {
+export type Route = { page: "home" } | { page: "room"; code: string } | { page: "stand"; roomCode?: string } | { page: "statement"; slug: string };
+
+/** Links look like #/BKTR, #/stand or #/s/abc, because GitHub Pages can't route real paths. */
+export function useRoute(): Route {
   const hash = useSyncExternalStore(
     (changed) => {
       addEventListener("hashchange", changed);
@@ -37,10 +39,33 @@ export function useRoomCode(): string | null {
     },
     () => location.hash,
   );
-  return /^#\/([A-Za-z]{4})$/.exec(hash)?.[1].toUpperCase() ?? null;
+  const room = /^#\/([A-Za-z]{4})$/.exec(hash);
+  if (room) return { page: "room", code: room[1].toUpperCase() };
+  const stand = /^#\/stand(?:\/([A-Z]{4}))?$/.exec(hash);
+  if (stand) return { page: "stand", roomCode: stand[1] };
+  const statement = /^#\/s\/([a-z0-9]{14})$/.exec(hash);
+  if (statement) return { page: "statement", slug: statement[1] };
+  return { page: "home" };
 }
 export const goToRoom = (code: string) => void (location.hash = `/${code}`);
 export const goHome = () => void (location.hash = "/");
+export const goToStand = (roomCode?: string) => void (location.hash = roomCode ? `/stand/${roomCode}` : "/stand");
+export const goToStatement = (slug: string) => void (location.hash = `/s/${slug}`);
+export const linkTo = (path: string) => `${location.origin}${location.pathname}#/${path}`;
+
+/** Opens the phone's share sheet, or copies the link. Returns what to tell the player. */
+export async function share(text: string, url: string): Promise<string> {
+  try {
+    if (navigator.share) {
+      await navigator.share({ text, url });
+      return "";
+    }
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    return "Copied. Paste it to somebody you'd like to fool.";
+  } catch (e) {
+    return (e as Error).name === "AbortError" ? "" : url;
+  }
+}
 
 export function messageFrom(error: unknown): string {
   if (error instanceof ConvexError && typeof error.data === "string") return error.data;

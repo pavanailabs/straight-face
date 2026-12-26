@@ -10,7 +10,7 @@ import { CASTING } from "./content/cast";
 import { countOf } from "./content/records";
 import { limits } from "./limits";
 import { character } from "./schema";
-import { speak } from "./studio";
+import { PLAYER_LIMIT_USD, speak } from "./studio";
 
 /** Ten seconds of 16 kHz mono sound, and a little room for the header. */
 const MAX_BYTES = 340_000;
@@ -32,6 +32,13 @@ async function bySlug(ctx: QueryCtx, slug: string) {
 }
 async function verdictsOn(ctx: QueryCtx, statementId: Id<"statements">) {
   return await ctx.db.query("verdicts").withIndex("by_statement_token", (q) => q.eq("statementId", statementId)).take(MAX_VERDICTS);
+}
+
+/** About what one ten-second film costs. The exact price is checked again before it's ordered. */
+const FILM_COST_USD = 0.25;
+async function spentOnFilms(ctx: QueryCtx) {
+  const films = await ctx.db.query("takes").withIndex("by_key", (q) => q.gte("key", "player/").lt("key", "player0")).take(500);
+  return films.reduce((sum, film) => sum + (film.costUsd ?? 0), 0);
 }
 
 async function allow(ctx: MutationCtx, token: string) {
@@ -249,6 +256,7 @@ export const view = query({
     const myVerdict = verdicts.find((x) => x.token === token)?.believes ?? null;
     const film = statement.film ? await ctx.db.get("takes", statement.film) : null;
     const open = isMine || myVerdict !== null;
+    const canFilm = isMine && !statement.typed && !film && Boolean(env.HEDRA_API_KEY) && (await spentOnFilms(ctx)) < PLAYER_LIMIT_USD - FILM_COST_USD;
     const record = open ? await ctx.db.query("record").first() : null;
     return {
       name: statement.name,
@@ -258,6 +266,7 @@ export const view = query({
       status: statement.status,
       problem: statement.problem ?? null,
       isMine,
+      canFilm,
       roomCode: statement.roomCode ?? null,
       audioUrl: statement.status === "ready" && statement.audio ? await ctx.storage.getUrl(statement.audio) : null,
       audioMs: statement.audioMs ?? 0,

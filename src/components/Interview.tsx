@@ -3,7 +3,8 @@ import type { CharacterId } from "../../convex/content/rounds";
 import type { Clip } from "../../shared/clip";
 import { useClip } from "../lib/clips";
 import { play, useSound } from "../lib/sound";
-import { CAST, Character } from "./Character";
+import { Booth } from "./Booth";
+import { CAST } from "./Character";
 import { mouthAt } from "./Lineup";
 
 type Props = {
@@ -47,17 +48,15 @@ export function Interview({ character, number, line, clip, progress, verdict, mi
   const mood = verdict === undefined ? "talking" : verdict ? "honest" : "caught";
   return (
     <section className="stage" aria-label={`${CAST[character].name} speaks`}>
-      <div className={`booth ${character} ${verdict === false ? "caught" : ""}`}>
-        {loaded && !unplayable ? (
-          <video ref={video} src={loaded.video} onError={() => setUnplayable(true)} muted playsInline preload="auto" aria-label={`${CAST[character].name}, ${CAST[character].species}`} />
-        ) : (
-          <Character id={character} mood={mood} open={speaking ? mouthAt(line, progress) : 0} />
-        )}
-        {verdict !== undefined && <span className={verdict ? "stamp honest" : "stamp liar"}>{verdict ? "Honest" : "Liar"}</span>}
-        <span className={mine ? "placard mine" : "placard"}>
-          <b>{number}</b> {CAST[character].name}
-        </span>
-      </div>
+      <Booth
+        character={character}
+        mood={mood}
+        open={speaking ? mouthAt(line, progress) : 0}
+        verdict={verdict}
+        mine={mine}
+        label={<><b>{number}</b> {CAST[character].name}</>}
+        film={loaded && !unplayable ? <video ref={video} src={loaded.video} onError={() => setUnplayable(true)} muted playsInline preload="auto" /> : undefined}
+      />
       <div className="testimony">
         <p className="caption">
           <span className="visually-hidden" aria-live="polite">{`${CAST[character].name}: ${line}`}</span>

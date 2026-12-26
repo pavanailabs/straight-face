@@ -45,7 +45,9 @@ export const TOPICS: Record<TopicId, Topic> = {
   },
 };
 
-export const sentenceFor = ({ topic, a, b }: StandClaim) => TOPICS[topic].sentence(a, b);
+/** Names get a capital however they were typed. Trees keep the city's own spelling. */
+const tidy = (topic: TopicId, name: string) => (topic === "trees" ? name : name.replace(/(^|[\s/-])\p{Ll}/gu, (c) => c.toUpperCase()));
+export const sentenceFor = ({ topic, a, b }: StandClaim) => TOPICS[topic].sentence(tidy(topic, a), tidy(topic, b));
 
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 const alias = (text: string) => `"${text.replaceAll('"', "")}"`;

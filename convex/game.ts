@@ -8,7 +8,7 @@ import { ROUNDS, roundById, type Round } from "./content/rounds";
 import { limits } from "./limits";
 import { VOTE_WINDOW_MS, spokenMs, timeline } from "../shared/timeline";
 
-export const ROUNDS_PER_GAME = 5;
+export const ROUNDS_PER_GAME = 3;
 export const MAX_PLAYERS = 12;
 const MAX_NAME = 16;
 const MAX_VOTES = MAX_PLAYERS * ROUNDS_PER_GAME;

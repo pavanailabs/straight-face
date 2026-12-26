@@ -1,6 +1,7 @@
 // Plays the real app in real browsers: one full game alone, and one with two players at
 // the same time. Needs `npx convex dev` and `npm run dev` running.
 // Usage: node tests/e2e.mjs [url] [folder for screenshots]
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
 
@@ -31,7 +32,7 @@ async function finishReveal(page, round) {
 }
 
 async function vote(page, round, position) {
-  await page.getByText(`Round ${round} of 5`).waitFor();
+  await page.getByText(`Round ${round} of 3`).waitFor();
   await page.getByRole("button", { name: "Skip to the vote" }).click();
   await page.locator("button.claim-body").nth(position).click();
 }
@@ -56,11 +57,11 @@ async function alone() {
   const page = await player("solo", { width: 390, height: 664 });
   const atTop = () => page.waitForFunction(() => scrollY === 0, null, { timeout: 2000 }).then(() => true, () => false);
   await page.goto(url);
-  await page.getByRole("button", { name: "Play alone" }).click();
+  await page.getByRole("button", { name: "Catch the liars" }).click();
   let right = 0;
   const topics = new Set();
-  for (let round = 1; round <= 5; round++) {
-    await page.getByText(`Round ${round} of 5`).waitFor();
+  for (let round = 1; round <= 3; round++) {
+    await page.getByText(`Round ${round} of 3`).waitFor();
     const started = await atTop();
     if (round === 1) {
       await page.waitForTimeout(3200);
@@ -101,18 +102,18 @@ async function alone() {
       await snap(page, "solo-reveal");
     }
     await page.evaluate(() => scrollTo(0, 9999));
-    await page.getByRole("button", { name: round < 5 ? "Next round" : "See how you did" }).click();
+    await page.getByRole("button", { name: round < 3 ? "Next round" : "See how you did" }).click();
   }
-  await page.getByText(`${right} out of 5`).waitFor();
+  await page.getByText(`${right} out of 3`).waitFor();
   check(await atTop(), "the result shows from the top");
-  check(topics.size === 5, "five different rounds");
-  check(true, `solo game ends with the right score (${right} out of 5)`);
+  check(topics.size === 3, "three different rounds");
+  check(true, `solo game ends with the right score (${right} out of 3)`);
   await page.locator(".bubble").waitFor();
   check(true, "a suspect comments on the score");
   await page.waitForTimeout(1500);
   await snap(page, "solo-final");
   await page.getByRole("button", { name: "Play again" }).click();
-  await page.getByText("Round 1 of 5").waitFor();
+  await page.getByText("Round 1 of 3").waitFor();
   check(true, "a second solo game starts");
 }
 
@@ -131,7 +132,7 @@ async function together() {
   check(true, "Ben joins from the link and Ana sees it");
   await snap(ana, "party-lobby");
   await ana.getByRole("button", { name: "Start the game" }).click();
-  for (let round = 1; round <= 5; round++) {
+  for (let round = 1; round <= 3; round++) {
     await vote(ana, round, 0);
     if (round === 1) {
       await ana.getByText("Waiting for Ben").waitFor();
@@ -148,7 +149,7 @@ async function together() {
       check((await ben.getByRole("button", { name: "Next round" }).count()) === 0, "only the host can move on");
       await snap(ana, "party-reveal");
     }
-    await ana.getByRole("button", { name: round < 5 ? "Next round" : "See how you did" }).click();
+    await ana.getByRole("button", { name: round < 3 ? "Next round" : "See how you did" }).click();
   }
   await Promise.all([ana, ben].map((p) => p.getByText("Final scores").waitFor()));
   const tables = await Promise.all([ana, ben].map((p) => p.locator(".table li").allTextContents()));
@@ -157,6 +158,24 @@ async function together() {
   await ben.reload();
   await ben.getByText("Final scores").waitFor();
   check(true, "Ben is still in the room after a refresh");
+
+  // The last round leads to the stand, and what Ana says there shows up on Ben's score screen.
+  const code = /[A-Z]{4}$/.exec(ben.url())[0];
+  await ana.getByRole("button", { name: "Now you take the stand" }).click();
+  await ana.getByRole("button", { name: `Back to room ${code}` }).waitFor();
+  const convex = (...args) => execFileSync("npx", ["convex", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const claim = { topic: "dogs", a: "Fido", b: "Kevin" };
+  const slug = JSON.parse(convex("run", "stand:testify", JSON.stringify({ token: "e2e-stand-token-0001", name: "Ana", character: "vinnie", claim, roomCode: code })));
+  const row = JSON.parse(convex("data", "statements", "--limit", "5", "--order", "desc", "--format", "jsonArray")).find((r) => r.slug === slug);
+  await ben.waitForTimeout(1500);
+  if (!(await ben.getByRole("button", { name: "Ana swears it’s true, through Vinnie" }).count())) {
+    // No speech key on this backend, so the words are filled in here.
+    convex("run", "stand:finish", JSON.stringify({ statementId: row._id, words: [{ text: "Fido", start: 0, end: 300 }], audioMs: 400 }));
+  }
+  await ben.getByRole("button", { name: "Ana swears it’s true, through Vinnie" }).click();
+  await ben.getByRole("heading", { name: "Ana takes the stand" }).waitFor();
+  check(true, "a statement from the room appears on the score screen and opens");
+  await snap(ben, "party-stand");
 }
 
 async function wrongTurns() {

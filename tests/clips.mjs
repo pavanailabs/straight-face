@@ -44,7 +44,7 @@ async function drift() {
 }
 
 await page.goto(url);
-await page.getByRole("button", { name: "Play alone" }).click();
+await page.getByRole("button", { name: "Catch the liars" }).click();
 const talk = await drift();
 check(talk.said > 0 && talk.muted, `the video plays with the captions (${Math.round(talk.ms)} ms in, ${talk.said} words said)`);
 const sounds = await page.evaluate(() => window.sounds);
@@ -77,7 +77,7 @@ check(true, "the game picks up again after a refresh");
 const other = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 await other.route("**/clips/*.mp4", (route) => route.fulfill({ contentType: "video/mp4", body: "not a video" }));
 await other.goto(url);
-await other.getByRole("button", { name: "Play alone" }).click();
+await other.getByRole("button", { name: "Catch the liars" }).click();
 await other.locator(".caption .said").nth(2).waitFor();
 check((await other.locator(".stage .character").count()) === 1 && (await other.locator(".stage video").count()) === 0, "the drawn suspect speaks when the video can't play");
 if (shots) await other.screenshot({ path: `${shots}/clip-fallback.png` });

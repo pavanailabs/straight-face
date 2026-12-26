@@ -7,15 +7,20 @@ import { Home } from "./components/Home";
 import { Join, Lobby } from "./components/Lobby";
 import { RoundScreen } from "./components/RoundScreen";
 import { useClockOffset } from "./lib/clock";
-import { getToken, goHome, useRoomCode } from "./lib/session";
+import { Stand } from "./components/Stand";
+import { Statement } from "./components/Statement";
+import { getToken, goHome, useRoute } from "./lib/session";
 import { warmUp } from "./lib/sql";
 
 export type View = NonNullable<FunctionReturnType<typeof api.game.view>>;
 export type RoomProps = { view: View; token: string };
 
 export function App() {
-  const code = useRoomCode();
-  return code ? <Room key={code} code={code} /> : <Home />;
+  const route = useRoute();
+  if (route.page === "room") return <Room key={route.code} code={route.code} />;
+  if (route.page === "stand") return <Stand roomCode={route.roomCode} />;
+  if (route.page === "statement") return <Statement key={route.slug} slug={route.slug} />;
+  return <Home />;
 }
 
 function Room({ code }: { code: string }) {

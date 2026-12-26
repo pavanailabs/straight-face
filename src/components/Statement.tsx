@@ -1,0 +1,277 @@
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../../convex/_generated/api";
+import { TOPICS, sentenceFor, sqlFor } from "../../shared/claims";
+import { juryOn, type Opinion } from "../../shared/jury";
+import { LYING_FROM, readTells, type Reading } from "../../shared/tells";
+import { getName, getToken, goHome, goToRoom, goToStand, linkTo, messageFrom, saveName, share } from "../lib/session";
+import { LEVEL_MS, decode, knock, usePlayback, type Voice } from "../lib/sound";
+import { runHere, type LocalRun } from "../lib/sql";
+import { Booth } from "./Booth";
+import { CAST, Character } from "./Character";
+import { Polygraph } from "./Polygraph";
+import { Bars } from "./Reveal";
+
+type View = NonNullable<FunctionReturnType<typeof api.stand.view>>;
+type Answer = NonNullable<View["answer"]>;
+
+export function Statement({ slug }: { slug: string }) {
+  const [token] = useState(getToken);
+  const view = useQuery(api.stand.view, { slug, token });
+  if (view === undefined) return <Notice title="Finding the witness…" />;
+  if (view === null) return <Notice title="This statement has been deleted." text="They only last three days." again />;
+  if (view.status === "failed") return <Notice title="Let’s try that again." text={view.problem ?? ""} again />;
+  if (view.status === "listening") return <Notice title={view.isMine ? "The stenographer is typing…" : `${view.name} is still talking…`} text="Every pause is being written down." />;
+  return <Ready view={view} slug={slug} token={token} />;
+}
+
+const SUSPENSE_MS = 1900;
+
+/** Holds the verdict back for a moment after a vote, then bangs the gavel. */
+function useSuspense(known: boolean) {
+  const [wasKnown] = useState(known);
+  const [exposed, setExposed] = useState(known);
+  useEffect(() => {
+    if (!known || wasKnown) return;
+    const timer = setTimeout(() => {
+      setExposed(true);
+      knock();
+    }, SUSPENSE_MS);
+    return () => clearTimeout(timer);
+  }, [known, wasKnown]);
+  return exposed;
+}
+
+function Notice({ title, text, again }: { title: string; text?: string; again?: boolean }) {
+  return (
+    <main className="notice" aria-live="polite">
+      <h1>{title}</h1>
+      {text && <p>{text}</p>}
+      {again && <button className="button primary" onClick={() => goToStand()}>Take the stand</button>}
+    </main>
+  );
+}
+
+function useVoice(url: string | null) {
+  const [voice, setVoice] = useState<Voice | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    fetch(url)
+      .then(async (r) => decode(await r.arrayBuffer()))
+      .then(
+        (v) => live && setVoice(v),
+        () => live && setFailed(true),
+      );
+    return () => void (live = false);
+  }, [url]);
+  return { voice, failed };
+}
+
+function Ready({ view, slug, token }: { view: View; slug: string; token: string }) {
+  const { claim, character, name, words, answer, isMine } = view;
+  const judge = useMutation(api.stand.judge);
+  const { voice, failed } = useVoice(view.audioUrl);
+  const { ms, played, start, stop } = usePlayback(voice);
+  const [voter, setVoter] = useState(getName);
+  const [error, setError] = useState("");
+  const reading = useMemo(() => readTells(words, [claim.a, claim.b]), [words, claim.a, claim.b]);
+  const film = useRef<HTMLVideoElement>(null);
+  const playing = ms !== null;
+  const heard = playing ? ms : played || answer ? Infinity : 0;
+
+  useEffect(() => {
+    const element = film.current;
+    if (!element || !playing) return;
+    element.currentTime = 0;
+    element.play().catch(() => {});
+    return () => element.pause();
+  }, [playing]);
+
+  async function vote(believes: boolean) {
+    setError("");
+    stop();
+    try {
+      saveName(voter);
+      await judge({ slug, token, name: voter, believes });
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setError(messageFrom(e));
+    }
+  }
+
+  const level = playing && voice ? (voice.levels[Math.floor(ms / LEVEL_MS)] ?? 0) : 0;
+  const exposed = useSuspense(answer !== null);
+  const revealed = exposed && answer !== null && !playing;
+  const right = answer !== null && view.myVerdict === answer.isTrue;
+  let headline = `${name} takes the stand`;
+  if (isMine) headline = answer!.isTrue ? "You told the truth" : "You lied to the court";
+  else if (answer && !exposed) headline = "Checking the records…";
+  else if (answer) headline = right ? `You saw through ${name}` : `${name} fooled you`;
+
+  return (
+    <main className="stand">
+      <header className="topbar">
+        <button className="wordmark" onClick={goHome} aria-label="Straight Face, go to the start">Straight Face</button>
+        {view.roomCode && <button className="sound-toggle" onClick={() => goToRoom(view.roomCode!)}>Back to room {view.roomCode}</button>}
+      </header>
+      <section className="stage">
+        <Booth
+          character={character}
+          mood={playing ? "talking" : revealed ? (answer.isTrue ? "honest" : "caught") : "idle"}
+          open={level}
+          verdict={revealed ? answer.isTrue : undefined}
+          label={view.typed ? CAST[character].name : name}
+          film={view.film?.url && !revealed ? <video ref={film} src={view.film.url} muted playsInline preload="auto" /> : undefined}
+        />
+        <div className="testimony">
+          <h1>{headline}</h1>
+          <p className="caption transcript">
+            {words.map((word, i) => {
+              const tell = reading.tells.find((t) => "word" in t && t.word === i);
+              const said = heard >= word.start;
+              return <span key={i} className={`${said ? "said" : "unsaid"} ${said && tell ? "told" : ""}`}>{word.text} </span>;
+            })}
+          </p>
+          {voice && <Polygraph levels={voice.levels} totalMs={voice.sound.duration * 1000} ms={heard} words={words} tells={reading.tells} />}
+          <div className="actions">
+            <button className={played || answer ? "button" : "button primary big"} disabled={!voice || playing} onClick={start}>
+              {failed ? "Couldn’t load the voice" : !voice ? "Loading the voice…" : played || answer ? "Play it again" : "Hear the testimony"}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel court">
+        {!answer && (
+          <form className="ballot" onSubmit={(e) => e.preventDefault()}>
+            <h2>{view.typed ? CAST[character].name : name} claims: {sentenceFor(claim)}</h2>
+            <label>Your name<input value={voter} maxLength={16} autoComplete="nickname" onChange={(e) => setVoter(e.target.value)} /></label>
+            <div className="choices">
+              <button type="button" className="choice believe" onClick={() => void vote(true)}>That’s true</button>
+              <button type="button" className="choice doubt" onClick={() => void vote(false)}>That’s a lie</button>
+            </div>
+            <p className="error" role="alert">{error}</p>
+            {view.juryCount > 0 && <p className="small">{view.juryCount} {view.juryCount === 1 ? "person has" : "people have"} voted.</p>}
+          </form>
+        )}
+        {answer && <Evidence {...{ view, answer, reading, slug, token, exposed }} />}
+      </section>
+    </main>
+  );
+}
+
+function Evidence({ view, answer, reading, slug, token, exposed }: { view: View; answer: Answer; reading: Reading; slug: string; token: string; exposed: boolean }) {
+  const { claim, isMine, typed, words } = view;
+  const jury = useMemo(() => (typed ? [] : juryOn(view.character, reading, words)), [typed, view.character, reading, words]);
+  const [run, setRun] = useState<LocalRun | null>(null);
+  const { topic, a, b } = claim;
+  useEffect(() => {
+    let live = true;
+    runHere(TOPICS[topic].table, [sqlFor({ topic, a, b })]).then((r) => live && setRun(r), () => {});
+    return () => void (live = false);
+  }, [topic, a, b]);
+  const fooled = (believes: boolean) => believes !== answer.isTrue;
+  const detectorSaysLie = reading.wobble >= LYING_FROM;
+
+  return (
+    <>
+      {isMine && <Invite view={view} slug={slug} token={token} />}
+      <div className={`claim ${answer.isTrue ? "true" : "false"}`}>
+        <p className="claim-body claim-text">{sentenceFor(claim)}</p>
+        <div className="evidence">
+          <Bars run={run} position={0} />
+          {!run && <p>Checking the records…</p>}
+          <details>
+            <summary>See the query</summary>
+            <pre tabIndex={0}><code>{sqlFor(claim)}</code></pre>
+          </details>
+        </div>
+      </div>
+      {exposed && (
+        <>
+          {(answer.verdicts.length > 0 || isMine) && (
+            <section>
+              <h2>{isMine ? "Your friends" : "The jury"}</h2>
+              {answer.verdicts.length === 0 && <p className="small">Nobody has voted yet. Votes appear here the moment they’re cast.</p>}
+              <ul className="votes" aria-live="polite">
+                {answer.verdicts.map((x, i) => (
+                  <li key={i} className={fooled(x.believes) ? "fooled" : ""}>
+                    <b>{x.isMe ? "You" : x.name}</b> {x.believes ? "believed it" : "called it a lie"}
+                    <span>{fooled(x.believes) ? "Fooled" : "Got it right"}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {jury.length > 0 && (
+            <section>
+              <h2>The animals</h2>
+              <ul className="jury">{jury.map((opinion) => <Juror key={opinion.character} opinion={opinion} fooled={fooled(opinion.believes)} />)}</ul>
+            </section>
+          )}
+          {!typed && (
+            <section className="detector">
+              <h2>The lie detector says {detectorSaysLie ? "lie" : "truth"}</h2>
+              <p className="gauge" role="meter" aria-valuenow={reading.wobble} aria-valuemin={0} aria-valuemax={100} aria-label="Wobble"><i style={{ width: `${reading.wobble}%` }} /></p>
+              <p>
+                Wobble: {reading.wobble} out of 100, and {detectorSaysLie !== answer.isTrue ? "it was right" : "it was wrong"}.{" "}
+                {answer.record && answer.record.detector >= 10 && answer.record.people >= 10
+                  ? `So far it’s right ${Math.round((answer.record.detectorRight / answer.record.detector) * 100)}% of the time. People manage ${Math.round((answer.record.peopleRight / answer.record.people) * 100)}%.`
+                  : "It really measures your pauses, “um”s and restarts. Whether that means anything is another matter."}
+              </p>
+            </section>
+          )}
+          {!isMine && <button className="button primary big" onClick={() => goToStand(view.roomCode ?? undefined)}>Your turn on the stand</button>}
+          {run && (
+            <p className="source">
+              Your device checked {run.rows.toLocaleString()} rows. Data: <a href={run.data.source.url} target="_blank" rel="noreferrer">{run.data.source.name}</a>, NYC Open Data. {run.data.note}
+            </p>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function Juror({ opinion: { character, believes, line }, fooled }: { opinion: Opinion; fooled: boolean }) {
+  return (
+    <li>
+      <Character id={character} mood={believes ? "honest" : "idle"} />
+      <p><b>{CAST[character].name} {believes ? "believes it" : "doesn’t buy it"}{fooled ? ". Fooled." : "."}</b> {line}</p>
+    </li>
+  );
+}
+
+function Invite({ view, slug, token }: { view: View; slug: string; token: string }) {
+  const makeFilm = useMutation(api.stand.makeFilm);
+  const remove = useMutation(api.stand.remove);
+  const [note, setNote] = useState("");
+  const [sure, setSure] = useState(false);
+  const who = CAST[view.character].name;
+  const attempt = (work: Promise<unknown>) => work.catch((e) => setNote(messageFrom(e)));
+  return (
+    <section className="invite">
+      <h2>Now fool somebody real</h2>
+      <div className="actions">
+        <button className="button primary" onClick={() => void share("Am I lying? Listen and decide.", linkTo(`s/${slug}`)).then(setNote)}>Send your link</button>
+        {view.canFilm && <button className="button" onClick={() => void attempt(makeFilm({ slug, token }))}>Film it with {who}</button>}
+        {view.film?.url && <a className="button" href={view.film.url} target="_blank" rel="noreferrer">Open the film</a>}
+        <button className="button quiet" onClick={() => goToStand(view.roomCode ?? undefined)}>Another claim</button>
+      </div>
+      {view.canFilm && <p className="small">Filming sends your recording to Hedra, which makes {who} say it in your voice.</p>}
+      {view.film?.status === "filming" && <p className="small" role="status">{who} is in make-up. The film appears here by itself.</p>}
+      {view.film?.status === "failed" && <p className="small" role="status">The film crew couldn’t do it this time. The drawing still has your voice.</p>}
+      <p role="status" className="small">{note}</p>
+      <p className="small">
+        {sure ? (
+          <>Delete it for everyone? <button className="link" onClick={() => void attempt(remove({ slug, token }))}>Yes, delete my recording</button></>
+        ) : (
+          <button className="link" onClick={() => setSure(true)}>Delete my recording</button>
+        )}
+      </p>
+    </section>
+  );
+}

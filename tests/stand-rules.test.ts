@@ -85,6 +85,7 @@ describe("claims", () => {
     const claim = { topic: "dogs", a: "Kevin", b: "Fido" } as const;
     expect(runClaim(db, sqlFor(claim))).toEqual({ numbers: [["Kevin", 226], ["Fido", 53]], isTrue: true });
     expect(runClaim(db, sqlFor({ ...claim, a: "Fido", b: "Kevin" })).isTrue).toBe(false);
+    expect(sentenceFor({ topic: "dogs", a: "mary jane", b: "o'malley" })).toBe("New York has more dogs called Mary Jane than O'malley.");
     expect(sentenceFor(claim)).toBe("New York has more dogs called Kevin than Fido.");
   });
   test("a name with a quote can't break the query", () => {

@@ -3,6 +3,7 @@ import rateLimiter from "@convex-dev/rate-limiter/test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import { roundById } from "../convex/content/rounds";
+import { ROUNDS_PER_GAME } from "../convex/game";
 import schema from "../convex/schema";
 import { VOTE_WINDOW_MS } from "../shared/timeline";
 
@@ -67,10 +68,10 @@ describe("secrecy", () => {
 });
 
 describe("a game with friends", () => {
-  test("two players finish five rounds and the better guesser wins", async () => {
+  test("two players finish every round and the better guesser wins", async () => {
     const t = setup();
     const code = await partyOfTwo(t);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < ROUNDS_PER_GAME; i++) {
       const truth = await truthPosition(t, code);
       await t.mutation(api.game.vote, { code, token: ANA, roundIndex: i, position: truth });
       expect((await see(t, code, BEN)).status).toBe("round");
@@ -80,8 +81,8 @@ describe("a game with friends", () => {
     }
     const end = await see(t, code, BEN);
     expect(end.status).toBe("final");
-    expect(end.players.map((p) => [p.name, p.right])).toEqual([["Ana", 5], ["Ben", 0]]);
-    expect(end.players[0].score).toBe(5 * 150);
+    expect(end.players.map((p) => [p.name, p.right])).toEqual([["Ana", ROUNDS_PER_GAME], ["Ben", 0]]);
+    expect(end.players[0].score).toBe(ROUNDS_PER_GAME * 150);
 
     await t.mutation(api.game.start, { code, token: ANA });
     const again = await see(t, code, BEN);

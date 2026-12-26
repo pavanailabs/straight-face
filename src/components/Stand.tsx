@@ -1,0 +1,224 @@
+import { useAction } from "convex/react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api } from "../../convex/_generated/api";
+import type { CharacterId } from "../../convex/content/rounds";
+import { TOPICS, sentenceFor, sqlFor, type StandClaim, type TopicId } from "../../shared/claims";
+import { record, type Recorder } from "../lib/recorder";
+import { getName, getToken, goHome, goToRoom, goToStatement, messageFrom, saveName } from "../lib/session";
+import { LEVEL_MS, decode, usePlayback, type Voice } from "../lib/sound";
+import { runHere, type LocalRun } from "../lib/sql";
+import { Booth } from "./Booth";
+import { CAST, Character } from "./Character";
+import { Polygraph } from "./Polygraph";
+import { Bars } from "./Reveal";
+
+export const LIMIT_MS = 10_000;
+const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+
+function deal(topic: TopicId): StandClaim {
+  const { suggestions } = TOPICS[topic];
+  const a = pick(suggestions);
+  return { topic, a, b: pick(suggestions.filter((s) => s !== a)) };
+}
+
+export function Stand({ roomCode }: { roomCode?: string }) {
+  const [claim, setClaim] = useState<StandClaim>({ topic: "dogs", a: "Kevin", b: "Fido" });
+  const [character, setCharacter] = useState<CharacterId>("doug");
+  const [name, setName] = useState(getName);
+  const [ready, setReady] = useState(false);
+  const run = useCheck(claim);
+  const counts = run?.results[0].numbers.map(([, n]) => n);
+  const unknown = counts?.[0] === 0 ? claim.a : counts?.[1] === 0 ? claim.b : null;
+  const equal = counts !== undefined && !unknown && counts[0] === counts[1];
+  const usable = counts !== undefined && !unknown && !equal;
+  const isTrue = run?.results[0].isTrue ?? false;
+
+  if (ready) return <Testimony {...{ claim, character, name, roomCode }} back={() => setReady(false)} />;
+
+  const topic = TOPICS[claim.topic];
+  return (
+    <main className="stand">
+      <StandHeader roomCode={roomCode} />
+      <form
+        className="sheet"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          saveName(name);
+          setReady(true);
+        }}
+      >
+        <h1>Make a claim</h1>
+        <div className="tabs" role="group" aria-label="What it's about">
+          {Object.values(TOPICS).map(({ id, label }) => (
+            <button type="button" key={id} aria-pressed={claim.topic === id} onClick={() => setClaim(deal(id))}>{label}</button>
+          ))}
+        </div>
+        <datalist id="known">{topic.suggestions.map((s) => <option key={s} value={s} />)}</datalist>
+        <p className="says">{sentenceFor({ ...claim, a: claim.a || "…", b: claim.b || "…" })}</p>
+        <div className="pair">
+          <label>More<input list="known" value={claim.a} maxLength={30} onChange={(e) => setClaim({ ...claim, a: e.target.value })} required /></label>
+          <button type="button" className="swap" onClick={() => setClaim({ ...claim, a: claim.b, b: claim.a })}>Swap</button>
+          <label>than<input list="known" value={claim.b} maxLength={30} onChange={(e) => setClaim({ ...claim, b: e.target.value })} required /></label>
+        </div>
+        {claim.topic === "dogs" && <p className="small">Try your own name. Every name given to at least five licensed dogs is in here.</p>}
+
+        <section className={`secret claim ${usable ? (isTrue ? "true" : "false") : ""}`} aria-live="polite">
+          <p className="secret-head"><b>For your eyes only</b></p>
+          {unknown && <p>{claim.topic === "dogs" ? `Fewer than five dogs in New York are called ${unknown}. Try another name.` : `The city has no record of “${unknown}”. Pick one from the list.`}</p>}
+          {equal && <p>Exactly the same number of each. Change one of them.</p>}
+          {!counts && <p>Checking the records…</p>}
+          {usable && (
+            <>
+              <p className="verdict-line">{isTrue ? "That’s true. Make them doubt it." : "That’s a lie. Keep a straight face."}</p>
+              <Bars run={run} position={0} />
+            </>
+          )}
+        </section>
+
+        <fieldset className="cast">
+          <legend>Who should say it? {CAST[character].name}</legend>
+          {(Object.keys(CAST) as CharacterId[]).map((id) => (
+            <label key={id} className={id === character ? "chosen" : ""}>
+              <input type="radio" name="character" checked={id === character} onChange={() => setCharacter(id)} />
+              <Character id={id} />
+              <span className="visually-hidden">{CAST[id].name}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="sign">
+          <label>Your name<input value={name} maxLength={16} autoComplete="nickname" onChange={(e) => setName(e.target.value)} required /></label>
+          <button className="button primary" disabled={!usable}>Take the stand</button>
+        </div>
+      </form>
+    </main>
+  );
+}
+
+function StandHeader({ roomCode }: { roomCode?: string }) {
+  return (
+    <header className="topbar">
+      <button className="wordmark" onClick={goHome} aria-label="Straight Face, go to the start">Straight Face</button>
+      {roomCode && <button className="sound-toggle" onClick={() => goToRoom(roomCode)}>Back to room {roomCode}</button>}
+    </header>
+  );
+}
+
+/** Runs the claim's query here, so nothing leaves the device while the player is choosing. */
+function useCheck(claim: StandClaim): LocalRun | null {
+  const [done, setDone] = useState<{ sql: string; run: LocalRun } | null>(null);
+  const trimmed = { ...claim, a: claim.a.trim(), b: claim.b.trim() };
+  const sql = trimmed.a && trimmed.b ? sqlFor(trimmed) : "";
+  const { table } = TOPICS[claim.topic];
+  useEffect(() => {
+    if (!sql) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      runHere(table, [sql]).then(
+        (run) => live && setDone({ sql, run }),
+        () => {},
+      );
+    }, 150);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [sql, table]);
+  return done?.sql === sql ? done.run : null;
+}
+
+type TestimonyProps = { claim: StandClaim; character: CharacterId; name: string; roomCode?: string; back: () => void };
+
+function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
+  const testify = useAction(api.stand.testify);
+  const [state, setState] = useState<"waiting" | "asking" | "recording" | "recorded" | "sending">("waiting");
+  const [levels, setLevels] = useState<number[]>([]);
+  const [take, setTake] = useState<{ wav: ArrayBuffer; voice: Voice } | null>(null);
+  const [problem, setProblem] = useState("");
+  const recorder = useRef<Recorder | null>(null);
+  const playback = usePlayback(take?.voice ?? null);
+  const who = CAST[character].name;
+
+  async function finish() {
+    const current = recorder.current;
+    if (!current) return;
+    recorder.current = null;
+    const wav = current.stop();
+    if (wav.byteLength < 16_000 * 2) {
+      setProblem("That was very short. Say the whole claim.");
+      setState("waiting");
+      return;
+    }
+    setTake({ wav, voice: await decode(wav) });
+    setState("recorded");
+  }
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    const timer = setTimeout(() => void finishRef.current(), LIMIT_MS - 300);
+    return () => clearTimeout(timer);
+  }, [state]);
+  useEffect(() => () => recorder.current?.cancel(), []);
+
+  async function start() {
+    setProblem("");
+    setLevels([]);
+    setTake(null);
+    setState("asking");
+    try {
+      // Quiet voices still move the needle.
+      recorder.current = await record((level) => setLevels((all) => [...all, Math.min(1, level * 7)]));
+      setState("recording");
+    } catch {
+      setProblem(`Your browser didn't let us use the microphone. Allow it and try again, or let ${who} read it out.`);
+      setState("waiting");
+    }
+  }
+
+  async function send(wav?: ArrayBuffer) {
+    playback.stop();
+    setState("sending");
+    setProblem("");
+    try {
+      goToStatement(await testify({ token: getToken(), name, character, claim, audio: wav, roomCode }));
+    } catch (e) {
+      setProblem(messageFrom(e));
+      setState(wav ? "recorded" : "waiting");
+    }
+  }
+
+  const recording = state === "recording";
+  const at = playback.ms;
+  const level = recording ? (levels.at(-1) ?? 0) : at !== null && take ? (take.voice.levels[Math.floor(at / LEVEL_MS)] ?? 0) : 0;
+  return (
+    <main className="stand">
+      <StandHeader roomCode={roomCode} />
+      <section className="stage recording">
+        <Booth character={character} mood={recording || at !== null ? "talking" : "idle"} open={level} label={who} />
+        <div className="testimony">
+          <p className="cue"><span>Say this, in your own words:</span> {sentenceFor(claim)}</p>
+          <Polygraph levels={take ? take.voice.levels : levels} totalMs={take ? take.voice.sound.duration * 1000 : LIMIT_MS} ms={take ? (at ?? Infinity) : Infinity} />
+          <div className="actions">
+            {(state === "waiting" || state === "asking") && <button className="button primary big" disabled={state === "asking"} onClick={() => void start()}>Start talking</button>}
+            {recording && <button className="button stop big" onClick={() => void finish()}>I’m done</button>}
+            {(state === "recorded" || state === "sending") && take && (
+              <>
+                <button className="button primary big" disabled={state === "sending"} onClick={() => void send(take.wav)}>{state === "sending" ? "Swearing you in…" : "Swear to it"}</button>
+                <button className="button" disabled={state === "sending"} onClick={playback.start}>Hear it</button>
+                <button className="button quiet" disabled={state === "sending"} onClick={() => void start()}>Again</button>
+              </>
+            )}
+          </div>
+          <p className="error" role="alert">{problem}</p>
+          {state === "waiting" && (
+            <p className="small">
+              No microphone? <button className="link" onClick={() => void send()}>Let {who} read it out</button> or <button className="link" onClick={back}>change the claim</button>.
+            </p>
+          )}
+          <p className="small">Your recording goes to AssemblyAI to be written down. Anyone with your link can hear it. It’s deleted after three days, or whenever you say so.</p>
+        </div>
+      </section>
+    </main>
+  );
+}

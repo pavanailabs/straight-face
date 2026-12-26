@@ -2,7 +2,7 @@ import { useMutation } from "convex/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import type { CharacterId } from "../../convex/content/rounds";
-import { getName, getToken, goToRoom, messageFrom, saveName } from "../lib/session";
+import { getName, getToken, goToRoom, goToStand, messageFrom, saveName } from "../lib/session";
 import { Lineup } from "./Lineup";
 
 // A taste of the game. The answers aren't here: you have to play for those.
@@ -56,13 +56,14 @@ export function Home() {
       <Lineup cast={TEASER} speaker={speaker} progress={progress} />
       <section className="pitch">
         <h1>Straight Face</h1>
-        <p className="hook">Three faces. One fact. Who’s lying?</p>
+        <p className="hook">Lie to your friends in your own voice, with a raccoon’s face.</p>
         <p>
-          Three upstanding New Yorkers, none of them human (don’t tell Doug), each swear something is true. Two are
-          lying. Pick the honest one, then watch the city’s own records settle it.
+          Swear to something about New York, true or not. A lie detector marks every “um”, your friends vote, and the
+          city’s own records expose you.
         </p>
         <div className="actions">
-          <button className="button primary" disabled={busy} onClick={() => void open("solo")}>Play alone</button>
+          <button className="button primary" onClick={() => goToStand()}>Take the stand</button>
+          <button className="button" disabled={busy} onClick={() => void open("solo")}>Catch the liars</button>
           <button className="button" aria-expanded={form === "host"} onClick={() => setForm(form === "host" ? "none" : "host")}>
             Play with friends
           </button>
@@ -85,7 +86,7 @@ export function Home() {
           </form>
         )}
         <p className="error" role="alert">{error}</p>
-        <p className="small">Free, no sign-up. Five rounds.</p>
+        <p className="small">Free, no sign-up.</p>
       </section>
     </main>
   );

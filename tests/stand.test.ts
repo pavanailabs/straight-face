@@ -148,6 +148,8 @@ describe("films and forgetting", () => {
     await withPortrait(t);
     const slug = await testify(t);
     await expect(t.mutation(api.stand.makeFilm, { slug, token: BEN })).rejects.toThrow("Only the person");
+    expect((await see(t, slug, BEN)).canFilm).toBe(false);
+    expect((await see(t, slug, ANA)).canFilm).toBe(true);
     await t.mutation(api.stand.makeFilm, { slug, token: ANA });
     await t.mutation(api.stand.makeFilm, { slug, token: ANA });
     expect((await see(t, slug, BEN)).film).toEqual({ status: "filming", url: null });
@@ -166,6 +168,9 @@ describe("films and forgetting", () => {
       await settle(t);
       expect((await see(t, slug, token)).film!.status).toBe(token === ANA ? "done" : "failed");
     }
+    const last = await testify(t, TRUE_CLAIM, CAT);
+    vi.stubEnv("HEDRA_API_KEY", "");
+    expect((await see(t, last, CAT)).canFilm).toBe(false);
     expect(calls.filter((url) => url.endsWith("/models/hedra-avatar"))).toHaveLength(1);
   });
 
