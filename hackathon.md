@@ -2,7 +2,7 @@
 
 - **Project:** Straight Face
 - **Event:** Build Break
-- **What it does:** A party game where three cartoon New Yorkers each swear something is true and two are lying; players vote on their own phones, then a real SQL query over New York City open data shows who was honest.
+- **What it does:** A party game about lying. Players swear out loud, in their own voice, to something about New York that may not be true, and a cartoon animal says it for them. A joke lie detector marks their pauses, friends vote from a link, then a SQL query over New York City open data shows the truth. A warm-up game has three animals to catch out first.
 - **Live app:** not deployed
 - **Repo:** none
 - **Frontend:** not deployed
@@ -13,11 +13,11 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-26T13:57:01Z
+- **Last updated:** 2026-12-26T14:20:14Z
 
 ## Partner evidence
 
-- **Convex:** rooms, players, secret votes, scores and round timing. Every screen subscribes to one live query, scheduled functions close the vote and move on if the host leaves, a cron deletes old rooms, and the rate limiter component caps new rooms (`convex/schema.ts`, `convex/game.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/App.tsx`)
+- **Convex:** rooms, players, secret votes, scores and round timing. Every screen subscribes to one live query, scheduled functions close the vote and move on if the host leaves, crons delete old rooms and recordings, and the rate limiter component caps new rooms, recordings and films. Recordings sit in file storage, and votes on them appear live on the speaker's screen (`convex/schema.ts`, `convex/game.ts`, `convex/stand.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/App.tsx`)
 
 ## Log
 
@@ -71,3 +71,22 @@ partner is listed for it yet (`convex/studio.ts`, `convex/content/cast.ts`,
 `src/components/Interview.tsx`, `src/lib/clips.ts`, `src/lib/sound.ts`,
 `scripts/portraits.mjs`, `scripts/save-clips.mjs`, `tests/studio.test.ts`,
 `tests/clips.mjs`).
+
+### 2026-12-26 - d9f7bea
+Turned the game around: now the player is the one who has to lie. They pick two names, a
+query on their own device privately tells them whether the claim is true, and they say it
+out loud. The browser records 16 kHz WAV and a Convex action sends it to be written down
+word by word with times. Plain code turns those times into pauses, "um"s and restarts,
+marks them on a chart of the real loudness, and three animals give an opinion from that
+alone; they're never given the truth. Friends open a link, listen, vote, and only then get
+the answer. Recordings can be deleted by the speaker and are removed after three days. The
+warm-up game went from five rounds to three.
+
+A browser test covers recording, listening, voting, the reveal and deletion on two
+devices, with a computer-made voice fed in as the microphone. There was no AssemblyAI key
+yet, so stand-in word times took the place of its answer, and films have only run against
+stand-ins. Neither is listed as a partner until it has really run (`convex/stand.ts`,
+`shared/claims.ts`, `shared/tells.ts`, `shared/jury.ts`, `src/lib/recorder.ts`,
+`src/components/Stand.tsx`, `src/components/Statement.tsx`,
+`src/components/Polygraph.tsx`, `tests/stand.test.ts`, `tests/stand-rules.test.ts`,
+`tests/stand.mjs`).

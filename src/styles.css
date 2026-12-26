@@ -242,7 +242,7 @@ pre { overflow-x: auto; padding: 12px; background: var(--ink); color: #d8f3e3; b
 .transcript { min-height: 0; font-size: 1.12rem; }
 .told { padding: 0 4px; margin: 0 1px; background: var(--liar); border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .stand .court .claim-text { min-height: 0; }
-.stand .transcript { line-height: 1.5; }
+.stand .transcript { line-height: 1.5; text-align: left; margin-inline: 0; }
 .stand .testimony .actions { margin: 0; }
 .court { display: grid; gap: 24px; align-content: start; padding-top: 14px; max-width: 680px; }
 .court section { display: grid; gap: 10px; }
