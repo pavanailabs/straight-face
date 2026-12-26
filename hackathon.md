@@ -4,7 +4,7 @@
 - **Event:** Build Break
 - **What it does:** A party game about lying. Players swear out loud, in their own voice, to something about New York that may not be true, and a cartoon animal says it for them. A joke lie detector marks their pauses, friends vote from a link, then a SQL query over New York City open data shows the truth. A warm-up game has three animals to catch out first.
 - **Live app:** not deployed
-- **Repo:** none
+- **Repo:** https://github.com/pavanailabs/straight-face
 - **Frontend:** not deployed
 - **Convex deployment:** not deployed
 - **Components:** @convex-dev/rate-limiter
@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-26T14:20:14Z
+- **Last updated:** 2026-12-26T15:15:57Z
 
 ## Partner evidence
 
