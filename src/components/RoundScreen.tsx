@@ -1,13 +1,16 @@
 import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
-import { VOTE_WINDOW_MS, lineLengthMs, timeline } from "../../shared/timeline";
+import { VOTE_WINDOW_MS, spokenMs, timeline } from "../../shared/timeline";
 import type { RoomProps } from "../App";
 import { useServerNow } from "../lib/clock";
 import { goHome, messageFrom } from "../lib/session";
 import { CAST } from "./Character";
+import { usePreload } from "../lib/clips";
+import { toggleSound } from "../lib/sound";
+import { Interview, SoundButton } from "./Interview";
 import { Lineup } from "./Lineup";
-import { Evidence, useReveal } from "./Reveal";
+import { Bars, Evidence, useReveal } from "./Reveal";
 
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -22,14 +25,13 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
   const round = view.round!;
   const party = view.mode === "party";
   const now = useServerNow(offset, view.status === "round");
-  const { beats, totalMs } = timeline(round.claims.map((c) => lineLengthMs(c.line)));
+  const { beats, totalMs } = timeline(round.claims.map((c) => spokenMs(c.line, c.clip)));
   const at = now - round.startedAt;
   const revealed = view.answer !== null;
   const talking = !skipped && !revealed && at < totalMs;
-  const speaking = talking ? beats.findIndex((b) => at >= b.startMs && at < b.endMs + 400) : -1;
-  const speaker = speaking === -1 ? null : speaking;
-  const progress = speaker === null ? 0 : Math.min(1, (at - beats[speaker].startMs) / (beats[speaker].endMs - beats[speaker].startMs));
-  const heard = (i: number) => !talking || at >= beats[i].startMs;
+  // Each suspect stays on screen until the next one begins.
+  const speaker = Math.max(0, beats.findLastIndex((b) => at >= b.startMs - 300));
+  const progress = Math.min(1, Math.max(0, (at - beats[speaker].startMs) / (beats[speaker].endMs - beats[speaker].startMs)));
 
   const mine = round.myPosition ?? picked;
   const reveal = useReveal(view.answer);
@@ -37,6 +39,10 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [revealed]);
+  // The excuses only reach this device after the vote, so they load while the queries run.
+  const excuses = reveal.order.map((i) => view.answer!.claims[i].clip?.file);
+  usePreload([...round.claims.map((c) => c.clip?.file), ...excuses, ...view.upNext]);
+  const hasClips = round.claims.some((c) => c.clip);
   const waiting = view.players.filter((p) => !p.hasVoted);
   const left = round.voteDeadline === null ? null : Math.max(0, round.voteDeadline - now);
 
@@ -52,11 +58,11 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
     }
   }
 
+  const excuse = revealed && !reveal.done ? reveal.speaker : null;
   const me = view.players.find((p) => p.isMe)!;
   const gotIt = view.answer !== null && mine !== null && view.answer.claims[mine].isTrue;
   let headline = "Two are lying. Who isn’t?";
-  if (talking) headline = "";
-  else if (revealed && !reveal.done) headline = "Checking the records…";
+  if (revealed && !reveal.done) headline = "Checking the records…";
   else if (revealed) headline = mine === null ? "Too slow. They got away" : gotIt ? "You saw right through them" : CAST[round.claims[mine].character].fooled;
   else if (mine !== null) headline = "Locked in";
 
@@ -65,16 +71,38 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
       <header className="topbar">
         <button className="wordmark" onClick={goHome} aria-label="Straight Face, leave the game">Straight Face</button>
         <span>Round {view.roundIndex + 1} of {view.roundCount}</span>
+        {hasClips && <button className="sound-toggle" onClick={toggleSound}><SoundButton /></button>}
         <span className="score">{party ? `${me.score} points` : `${me.right} right`}</span>
       </header>
       <p className="topic">{round.topic}</p>
-      <Lineup
-        cast={revealed ? round.claims.map((c, i) => ({ character: c.character, line: view.answer!.claims[i].quip })) : round.claims}
-        speaker={revealed ? reveal.speaker : speaker}
-        progress={revealed ? reveal.progress : progress}
-        verdicts={reveal.verdicts} myPosition={mine}
-        headline={headline}
-      />
+      {talking ? (
+        <Interview
+          key={speaker}
+          character={round.claims[speaker].character}
+          number={speaker + 1}
+          line={round.claims[speaker].line}
+          clip={round.claims[speaker].clip}
+          progress={progress}
+        />
+      ) : excuse !== null ? (
+        <Interview
+          key={excuse}
+          character={round.claims[excuse].character}
+          number={excuse + 1}
+          line={view.answer!.claims[excuse].quip}
+          clip={view.answer!.claims[excuse].clip}
+          progress={reveal.progress}
+          verdict={view.answer!.claims[excuse].isTrue}
+          mine={mine === excuse}
+        >
+          <div className={`claim ${view.answer!.claims[excuse].isTrue ? "true" : "false"}`}>
+            <p className="claim-body claim-text">{round.claims[excuse].claim}</p>
+            <Bars run={reveal.run} position={excuse} />
+          </div>
+        </Interview>
+      ) : (
+        <Lineup cast={round.claims} speaker={null} progress={0} verdicts={reveal.verdicts} myPosition={mine} headline={headline} />
+      )}
 
       <section className="panel">
         <div className="panel-head">
@@ -88,7 +116,7 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
             </button>
           )}
           {revealed && !reveal.done && <button className="button quiet" onClick={reveal.skip}>Skip the excuses</button>}
-          {talking && <span>Listen, then vote</span>}
+          {talking && <span>{speaker + 1} of 3. Listen, then vote</span>}
           {talking && <button className="button quiet" onClick={() => setSkipped(true)}>Skip to the vote</button>}
           {!talking && !revealed && <span>Tap the honest one</span>}
           {!talking && !revealed && left !== null && (
@@ -97,12 +125,11 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
             </span>
           )}
         </div>
-        <ol className="claims">
+        {!talking && excuse === null && <ol className="claims">
           {round.claims.map((claim, i) => {
             const verdict = reveal.verdicts[i];
             const state = [
               "claim",
-              heard(i) ? "" : "unheard",
               mine === i ? "mine" : "",
               verdict === null ? "" : verdict ? "true" : "false",
             ].join(" ");
@@ -111,7 +138,7 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
                 <b className="claim-number" aria-hidden="true">{i + 1}</b>
                 <span className="claim-text">
                   <span className="claim-who">{CAST[claim.character].name}, {mine === i ? "your pick" : CAST[claim.character].billing}</span>
-                  {heard(i) ? claim.claim : "…"}
+                  {claim.claim}
                 </span>
               </>
             );
@@ -120,13 +147,13 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
                 {revealed ? (
                   <div className="claim-body">{body}</div>
                 ) : (
-                  <button className="claim-body" disabled={talking || mine !== null} onClick={() => void choose(i)}>{body}</button>
+                  <button className="claim-body" disabled={mine !== null} onClick={() => void choose(i)}>{body}</button>
                 )}
                 {verdict !== null && <Evidence view={view} position={i} run={reveal.run} />}
               </li>
             );
           })}
-        </ol>
+        </ol>}
         <p className="error" role="alert">{error}</p>
         {party && !revealed && !talking && mine !== null && waiting.length > 0 && (
           <p className="small" role="status">Waiting for {waiting.map((p) => p.name).join(", ")}</p>

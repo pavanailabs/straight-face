@@ -1,8 +1,10 @@
 // When each character starts and stops talking. The server uses it to set the voting
 // deadline and every phone uses it to show the same words at the same moment.
-// Until the lines have recorded voices, lengths are estimated from the word count.
+// A line without a recording gets an estimate from its word count.
 
-export const LEAD_IN_MS = 900;
+import type { Clip } from "./clip";
+
+export const LEAD_IN_MS = 1200;
 const GAP_MS = 450;
 const MS_PER_WORD = 330;
 const BREATH_MS = 500;
@@ -15,6 +17,9 @@ export type Beat = { startMs: number; endMs: number };
 export function lineLengthMs(line: string): number {
   return BREATH_MS + line.trim().split(/\s+/).length * MS_PER_WORD;
 }
+
+/** How long a line takes to say. */
+export const spokenMs = (line: string, clip?: Clip) => clip?.ms ?? lineLengthMs(line);
 
 export function timeline(lengthsMs: number[]): { beats: Beat[]; totalMs: number } {
   let at = LEAD_IN_MS;

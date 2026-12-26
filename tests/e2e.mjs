@@ -63,6 +63,8 @@ async function alone() {
     await page.getByText(`Round ${round} of 5`).waitFor();
     const started = await atTop();
     if (round === 1) {
+      await page.waitForTimeout(3200);
+      await snap(page, "solo-talk");
       await page.getByRole("button", { name: "Skip to the vote" }).click();
       const bottom = await page.locator(".claim").last().evaluate((el) => el.getBoundingClientRect().bottom);
       check(bottom <= 664, `all three cards fit a phone screen (${Math.round(bottom)} of 664 px)`);
@@ -75,9 +77,14 @@ async function alone() {
     if (round === 1) {
       const excuses = new Set();
       for (let i = 0; i < 3; i++) {
-        await page.locator(".stamp").nth(i).waitFor();
-        await page.waitForTimeout(600);
-        excuses.add(await page.locator(".bubble .visually-hidden").textContent());
+        // Each suspect gets the screen to themselves, so wait for a name that's new.
+        const heard = [...excuses];
+        await page.waitForFunction((heard) => {
+          const text = document.querySelector(".stage .stamp") && document.querySelector(".caption .visually-hidden")?.textContent;
+          return text && !heard.includes(text);
+        }, heard);
+        excuses.add(await page.locator(".caption .visually-hidden").textContent());
+        await page.waitForTimeout(900);
         if (i === 1) await snap(page, "solo-excuse");
       }
       check(excuses.size === 3, `all three have the last word (${[...excuses].join(" | ")})`);
@@ -129,10 +136,11 @@ async function together() {
     if (round === 1) {
       await ana.getByText("Waiting for Ben").waitFor();
       check((await ben.locator(".stamp").count()) === 0, "Ben sees no answer while he still has to vote");
-      const names = await Promise.all([ana, ben].map((p) => p.locator(".placard").allTextContents()));
-      check(names[0].join() === names[1].join(), "both screens show the same line-up");
-    }
-    await vote(ben, round, 1);
+      await ben.getByRole("button", { name: "Skip to the vote" }).click();
+      const names = await Promise.all([ana, ben].map((p) => p.locator(".suspects .placard").allTextContents()));
+      check(names[0].length === 3 && names[0].join() === names[1].join(), "both screens show the same line-up");
+      await ben.locator("button.claim-body").nth(1).click();
+    } else await vote(ben, round, 1);
     await Promise.all([ana, ben].map((p) => finishReveal(p, round)));
     if (round === 1) {
       const stamps = await Promise.all([ana, ben].map((p) => p.locator(".stamp").allTextContents()));

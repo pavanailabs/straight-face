@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { View } from "../App";
-import { lineLengthMs } from "../../shared/timeline";
+import { spokenMs } from "../../shared/timeline";
 import { runHere, type LocalRun } from "../lib/sql";
 
 const FIRST_MS = 700;
@@ -32,7 +32,7 @@ export function useReveal(answer: View["answer"]) {
   const order = answer ? [0, 1, 2].sort((a, b) => Number(answer.claims[a].isTrue) - Number(answer.claims[b].isTrue)) : [];
   let end = FIRST_MS;
   const beats = order.map((position) => {
-    const beat = { position, startMs: end, endMs: end + lineLengthMs(answer!.claims[position].quip) };
+    const beat = { position, startMs: end, endMs: end + spokenMs(answer!.claims[position].quip, answer!.claims[position].clip) };
     end = beat.endMs + PAUSE_MS;
     return beat;
   });
@@ -54,6 +54,7 @@ export function useReveal(answer: View["answer"]) {
   });
   return {
     run,
+    order,
     failed,
     verdicts,
     done,
@@ -65,27 +66,32 @@ export function useReveal(answer: View["answer"]) {
 
 const label = (name: string) => name.replaceAll("_", " ");
 
-export function Evidence({ view, position, run }: { view: View; position: number; run: LocalRun | null }) {
-  const claim = view.answer!.claims[position];
+export function Bars({ run, position }: { run: LocalRun | null; position: number }) {
   const numbers = run?.results[position].numbers ?? [];
   const biggest = Math.max(1, ...numbers.map(([, n]) => n));
+  if (numbers.length === 0) return null;
+  return (
+    <dl className="bars">
+      {numbers.map(([name, n]) => (
+        <div key={name}>
+          <dt>{label(name)}</dt>
+          <dd>
+            <span className="track"><i style={{ width: `${(n / biggest) * 100}%` }} /></span>
+            <b>{n.toLocaleString()}</b>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Evidence({ view, position, run }: { view: View; position: number; run: LocalRun | null }) {
+  const claim = view.answer!.claims[position];
   const everyone = view.answer!.claims.reduce((sum, c) => sum + c.picks, 0);
   const voters = view.mode === "party" ? view.players.filter((p) => claim.votedBy.includes(p.id)) : [];
   return (
     <div className="evidence">
-      {numbers.length > 0 && (
-        <dl className="bars">
-          {numbers.map(([name, n]) => (
-            <div key={name}>
-              <dt>{label(name)}</dt>
-              <dd>
-                <span className="track"><i style={{ width: `${(n / biggest) * 100}%` }} /></span>
-                <b>{n.toLocaleString()}</b>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <Bars run={run} position={position} />
       <details>
         <summary>See the query</summary>
         <pre tabIndex={0}><code>{claim.sql}</code></pre>

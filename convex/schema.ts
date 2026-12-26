@@ -55,4 +55,28 @@ export default defineSchema({
     roundId: v.string(),
     picks: v.array(v.number()),
   }).index("by_round", ["roundId"]),
+
+  /** Portraits and talking clips being made in the studio. Players never see this table. */
+  takes: defineTable({
+    kind: v.union(v.literal("portrait"), v.literal("clip")),
+    /** A portrait's name, or the key of a spoken line. */
+    key: v.string(),
+    status: v.union(
+      v.literal("queued"),
+      v.literal("spoken"),
+      v.literal("filming"),
+      v.literal("done"),
+      v.literal("failed"),
+    ),
+    voice: v.optional(v.string()),
+    model: v.optional(v.string()),
+    audio: v.optional(v.id("_storage")),
+    audioMs: v.optional(v.number()),
+    words: v.optional(v.array(v.object({ word: v.string(), start: v.number(), end: v.number() }))),
+    /** Hedra's price for the job, saved before it's sent. */
+    costUsd: v.optional(v.number()),
+    jobId: v.optional(v.string()),
+    output: v.optional(v.id("_storage")),
+    error: v.optional(v.string()),
+  }).index("by_key", ["key"]),
 });

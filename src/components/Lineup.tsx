@@ -15,7 +15,7 @@ type Props = {
 };
 
 /** Mouth movement until the lines have recorded voices: opens and shuts with each syllable or so. */
-function mouthAt(line: string, progress: number) {
+export function mouthAt(line: string, progress: number) {
   if (progress <= 0 || progress >= 1) return 0;
   const beat = progress * line.length * 0.42;
   const open = Math.abs(Math.sin(beat * 1.7)) * 0.65 + Math.abs(Math.sin(beat * 0.61)) * 0.35;

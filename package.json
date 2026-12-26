@@ -10,7 +10,10 @@
     "test": "vitest run",
     "check:rounds": "node scripts/check-rounds.mjs",
     "data": "node scripts/fetch-data.mjs",
-    "e2e": "node tests/e2e.mjs"
+    "e2e": "node tests/e2e.mjs",
+    "portraits": "node scripts/portraits.mjs portraits --upload",
+    "clips": "node scripts/save-clips.mjs",
+    "e2e:clips": "node tests/clips.mjs"
   },
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.5.0",

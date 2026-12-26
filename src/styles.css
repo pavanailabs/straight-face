@@ -69,6 +69,29 @@ button:disabled { cursor: default; }
 .stamp.liar { color: var(--liar); }
 .stamp.honest { color: var(--honest); rotate: 6deg; }
 
+/* One suspect, up close */
+.stage { flex: none; display: grid; justify-items: center; gap: 14px; padding: 14px 14px 4px; }
+.booth {
+  position: relative; height: min(50dvh, 460px); aspect-ratio: 3 / 4; display: flex; align-items: flex-end; justify-content: center;
+  background: repeating-linear-gradient(to top, var(--wall) 0 11.2%, var(--wall-line) 11.2% 12%); border-radius: 10px; overflow: hidden;
+}
+.booth video, .booth .character { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; }
+.booth video { object-fit: cover; }
+.booth .character { padding: 5% 7% 0; transform: translateY(3.5%); }
+.booth .placard { position: absolute; bottom: 0; font-size: 1rem; padding: 7px 16px; }
+/* In the corner, clear of the face. */
+.booth .stamp { bottom: auto; top: 14px; left: 10px; font-size: clamp(1.4rem, 6.4vw, 2.4rem); }
+.testimony { width: 100%; max-width: 520px; display: grid; gap: 12px; align-content: center; }
+/* Room for the longest line, so nothing below it moves. */
+.caption { color: var(--paper); font-weight: 650; font-size: 1.22rem; line-height: 1.32; text-align: center; min-height: 3.96em; text-wrap: balance; }
+.testimony .claim { padding-bottom: 12px; }
+.testimony .claim-body { min-height: 0; padding-bottom: 6px; }
+.testimony .bars { padding-inline: 14px; }
+.stage:has(.claim) .booth { height: min(37dvh, 460px); }
+.stage:has(.claim) .caption { min-height: 2.64em; }
+.sound-toggle { min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--ink-soft); font-size: 0.84rem; font-weight: 650; }
+.sound.blocked { color: var(--yellow); }
+
 /* Home, lobby and results */
 .home { flex: 1; display: flex; flex-direction: column; }
 .home .wall { flex: 0 0 auto; }
@@ -125,8 +148,6 @@ button.claim-body:focus-visible { outline-offset: -4px; outline-color: var(--hon
 .claim-number { flex: none; font-family: var(--display); font-weight: 400; font-size: 1.5rem; width: 1.2ch; text-align: center; }
 .claim-text { font-weight: 600; line-height: 1.28; }
 .claim-who { display: block; font-size: 0.82rem; font-weight: 550; color: #5a5975; }
-.claim.unheard { background: var(--ink-soft); color: #a9a8c4; }
-.claim.unheard .claim-who { color: inherit; }
 .claim.mine { box-shadow: 0 0 0 4px var(--yellow); }
 .claim.false .claim-number { color: var(--liar); }
 .claim.true .claim-number { color: var(--honest); }
@@ -146,12 +167,19 @@ pre { overflow-x: auto; padding: 12px; background: var(--ink); color: #d8f3e3; b
 .source { font-size: 0.8rem; line-height: 1.5; color: #c4c3dc; max-width: 70ch; }
 .source a { color: inherit; }
 
+@media (max-width: 480px) {
+  .topbar { gap: 8px; font-size: 0.8rem; white-space: nowrap; }
+  .topbar .wordmark { font-size: 0.8rem; }
+  .topbar .score { min-width: 0; }
+  .sound-toggle { font-size: 0.78rem; padding-inline: 10px; }
+}
+
 /* Phones with the browser's own bars showing: everything needed to vote fits on one screen. */
 @media (max-width: 759px) and (max-height: 760px) {
   .round .wall { padding-top: 8px; }
   .round .bubble-row { min-height: 104px; margin-bottom: 12px; }
   .round .bubble { font-size: 0.94rem; padding: 8px 13px; }
-  .round .character { max-height: 112px; }
+  .round .suspect .character { max-height: 112px; }
   .round .topbar { padding-block: 2px; }
   .round .topic { padding-block: 6px; font-size: 0.94rem; }
   .panel-head { min-height: 52px; }
@@ -168,6 +196,9 @@ pre { overflow-x: auto; padding: 12px; background: var(--ink); color: #d8f3e3; b
   .bubble-row[data-speaker="2"] .bubble::after { right: 110px; }
   .placard { font-size: 1rem; padding: 7px 16px; }
   .stamp { bottom: 34px; }
+  .stage { grid-template-columns: auto minmax(0, 480px); justify-content: center; align-items: center; gap: 40px; padding-top: 28px; }
+  .booth, .stage:has(.claim) .booth { height: min(58dvh, 520px); }
+  .caption { font-size: 1.7rem; text-align: left; }
   .claims { grid-template-columns: repeat(3, 1fr); align-items: start; }
   .claim-body { align-items: flex-start; min-height: 124px; }
 }
@@ -194,9 +225,10 @@ pre { overflow-x: auto; padding: 12px; background: var(--ink); color: #d8f3e3; b
   .coffee { animation: jitter 0.17s linear infinite; }
   .steam { animation: steam 1.6s ease-in-out infinite; }
   .sweat { animation: drip 1s ease-in infinite; }
-  .suspect.biscuit.caught .placard { animation: knocked-off 0.9s 0.9s cubic-bezier(0.5, 0, 0.8, 0.5) forwards; }
+  .suspect.biscuit.caught .placard, .booth.biscuit.caught .placard { animation: knocked-off 0.9s 0.9s cubic-bezier(0.5, 0, 0.8, 0.5) forwards; }
   .lid { animation: blink 4.6s linear var(--delay) infinite; }
   .is-caught .lid { animation: none; transform: scaleY(0); }
+  .stage .booth { animation: step-up 0.3s cubic-bezier(0.2, 1.2, 0.5, 1); }
   .bubble { animation: pop 0.22s cubic-bezier(0.2, 1.4, 0.5, 1); }
   .headline { animation: pop 0.22s cubic-bezier(0.2, 1.4, 0.5, 1); }
   .stamp { animation: stamp 0.28s cubic-bezier(0.3, 1.5, 0.6, 1); }
@@ -218,6 +250,7 @@ pre { overflow-x: auto; padding: 12px; background: var(--ink); color: #d8f3e3; b
 @keyframes natter { 50% { transform: translateY(-3px) rotate(0.7deg); } }
 @keyframes shiver { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes blink { 0%, 95% { transform: scaleY(0); } 97%, 98% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+@keyframes step-up { from { transform: translateY(24px) scale(0.96); opacity: 0; } }
 @keyframes pop { from { transform: scale(0.85); opacity: 0; } }
 @keyframes stamp { from { transform: scale(2.4); opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }

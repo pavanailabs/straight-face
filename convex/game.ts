@@ -2,9 +2,11 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { ROUNDS, roundById } from "./content/rounds";
+import { lineKey, type Part } from "./content/cast";
+import { CLIPS } from "./content/clips";
+import { ROUNDS, roundById, type Round } from "./content/rounds";
 import { limits } from "./limits";
-import { VOTE_WINDOW_MS, lineLengthMs, timeline } from "../shared/timeline";
+import { VOTE_WINDOW_MS, spokenMs, timeline } from "../shared/timeline";
 
 export const ROUNDS_PER_GAME = 5;
 export const MAX_PLAYERS = 12;
@@ -40,6 +42,8 @@ function cleanName(name: string): string {
   const cleaned = name.replace(/\s+/g, " ").trim().slice(0, MAX_NAME).trim();
   return cleaned || fail("Pick a name first.");
 }
+
+const clipFor = (round: Round, claim: number, part: Part) => CLIPS[lineKey(round.id, round.claims[claim].character, part)];
 
 function checkToken(token: string) {
   if (token.length < 16 || token.length > 64) fail("Refresh the page and try again.");
@@ -82,7 +86,7 @@ async function roomAndPlayer(ctx: QueryCtx, code: string, token: string) {
 async function startRound(ctx: MutationCtx, room: Doc<"rooms">, roundIndex: number, extra: Partial<Doc<"rooms">> = {}) {
   const { roundId, order } = (extra.lineup ?? room.lineup)[roundIndex];
   const round = roundById(roundId);
-  const { totalMs } = timeline(order.map((i) => lineLengthMs(round.claims[i].line)));
+  const { totalMs } = timeline(order.map((i) => spokenMs(round.claims[i].line, clipFor(round, i, "line"))));
   const now = Date.now();
   const talkEndsAt = now + totalMs;
   // Alone, there's nobody to keep waiting, so there's no clock.
@@ -341,9 +345,12 @@ export const view = query({
               character: round.claims[i].character,
               line: round.claims[i].line,
               claim: round.claims[i].claim,
+              clip: clipFor(round, i, "line"),
             })),
           }
         : null,
+      /** What the suspects will say next round, so phones can fetch it early. */
+      upNext: showAnswers ? openingClips(room.lineup[room.roundIndex + 1]) : [],
       answer: showAnswers
         ? {
             table: round.table,
@@ -351,6 +358,7 @@ export const view = query({
               isTrue: round.claims[i].isTrue,
               sql: round.claims[i].sql,
               quip: round.claims[i].quip,
+              clip: clipFor(round, i, "quip"),
               votedBy: votes.filter((vote) => vote.claim === i).map((vote) => vote.playerId),
               picks: tally?.picks[i] ?? 0,
             })),
@@ -359,6 +367,12 @@ export const view = query({
     };
   },
 });
+
+function openingClips(next: Doc<"rooms">["lineup"][number] | undefined) {
+  if (!next) return [];
+  const round = roundById(next.roundId);
+  return next.order.map((i) => clipFor(round, i, "line")?.file).filter((file) => file !== undefined);
+}
 
 /** Scores are saved as soon as someone votes. Until the reveal, show what they were before it. */
 function hideRunningScore(id: Id<"players">, votes: Doc<"votes">[], player: { score: number; right: number }) {
