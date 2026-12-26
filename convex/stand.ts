@@ -7,7 +7,8 @@ import { LYING_FROM, readTells, type HeardWord } from "../shared/tells";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { CASTING } from "./content/cast";
+import { CASTING, REACTIONS, reactionKey, spokenLine } from "./content/cast";
+import { CLIPS } from "./content/clips";
 import { countOf } from "./content/records";
 import { limits } from "./limits";
 import { character } from "./schema";
@@ -41,6 +42,8 @@ async function spentOnFilms(ctx: QueryCtx) {
   const films = await ctx.db.query("takes").withIndex("by_key", (q) => q.gte("key", "player/").lt("key", "player0")).take(500);
   return films.reduce((sum, film) => sum + (film.costUsd ?? 0), 0);
 }
+
+const canAfford = async (ctx: QueryCtx) => env.PLAYER_FILMS === "on" && Boolean(env.HEDRA_API_KEY) && (await spentOnFilms(ctx)) <= PLAYER_LIMIT_USD - FILM_COST_USD;
 
 async function allow(ctx: MutationCtx, token: string) {
   checkToken(token);
@@ -238,8 +241,7 @@ export const judge = mutation({
  * said and never by the truth. Without a film, the drawing speaks instead.
  */
 async function startFilm(ctx: MutationCtx, statement: Doc<"statements">, audio: Id<"_storage">, words: HeardWord[], audioMs: number) {
-  if (env.PLAYER_FILMS !== "on" || !env.HEDRA_API_KEY) return undefined;
-  if ((await spentOnFilms(ctx)) > PLAYER_LIMIT_USD - FILM_COST_USD) return undefined;
+  if (!(await canAfford(ctx))) return undefined;
   const mine = await limits.limit(ctx, "filmPerBrowser", { key: statement.token });
   const all = mine.ok ? await limits.limit(ctx, "film") : mine;
   if (!all.ok) return undefined;
@@ -282,7 +284,7 @@ export const view = query({
       words: statement.words ?? [],
       film: film && {
         status: film.status === "done" ? ("done" as const) : film.status === "failed" ? ("failed" as const) : ("filming" as const),
-        url: film.output ? await ctx.storage.getUrl(film.output) : null,
+        url: film.status === "done" && film.output ? await ctx.storage.getUrl(film.output) : null,
         readyAt: film.readyAt ?? null,
       },
       juryCount: verdicts.length,
@@ -291,6 +293,7 @@ export const view = query({
       answer: open
         ? {
             isTrue: statement.isTrue,
+            reaction: { line: REACTIONS[statement.character][statement.isTrue ? "honest" : "caught"], clip: CLIPS[reactionKey(statement.character, statement.isTrue)] ?? null },
             verdicts: verdicts.map((x) => ({ name: x.name, believes: x.believes, isMe: x.token === token })),
             record: record && { people: record.people, peopleRight: record.peopleRight, detector: record.detector, detectorRight: record.detectorRight },
           }
@@ -351,6 +354,21 @@ export const example = query({
   handler: async (ctx) => {
     const kept = await ctx.db.query("statements").withIndex("by_kept", (q) => q.eq("kept", true)).order("desc").first();
     return kept?.status === "ready" ? kept.slug : null;
+  },
+});
+
+const FRONT_PAGE_LINE = "dog-names/doug/line";
+
+/** What the front page needs: a film to open with, and whether new statements are being filmed. */
+export const front = query({
+  args: {},
+  handler: async (ctx) => {
+    const { character, text } = spokenLine(FRONT_PAGE_LINE);
+    const clip = CLIPS[FRONT_PAGE_LINE];
+    return {
+      film: clip?.film ? { character, line: text, clip } : null,
+      filming: await canAfford(ctx),
+    };
   },
 });
 

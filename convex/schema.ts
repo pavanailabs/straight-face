@@ -110,7 +110,7 @@ export default defineSchema({
 
   /** Portraits and talking clips being made in the studio. Players never see this table. */
   takes: defineTable({
-    kind: v.union(v.literal("portrait"), v.literal("clip"), v.literal("player"), v.literal("reaction"), v.literal("test")),
+    kind: v.union(v.literal("portrait"), v.literal("clip"), v.literal("player"), v.literal("test")),
     /** A portrait's name, or the key of a spoken line. */
     key: v.string(),
     status: v.union(

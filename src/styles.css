@@ -271,6 +271,30 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
   .stand .stage:has(.testimony) { align-items: center; }
 }
 
+/* Films */
+.stand .booth:has(video) { height: min(54dvh, 560px); }
+.comeback { font-size: 1.12rem; font-weight: 700; line-height: 1.32; color: var(--yellow); text-wrap: balance; }
+.booth.waiting { height: min(40dvh, 380px); margin-bottom: 6px; }
+.slate { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: repeating-linear-gradient(115deg, var(--ink) 0 16px, var(--yellow) 16px 32px); background-size: 200% 100%; }
+.opening { display: grid; justify-items: center; gap: 10px; padding: 14px 16px 0; color: var(--paper); }
+.opening .booth { height: min(38dvh, 460px); }
+.opening .caption { min-height: 2.64em; max-width: 24em; font-size: 1.02rem; }
+.opening .sound { font-size: 0.88rem; font-weight: 650; }
+@media (max-width: 899px) {
+  .home:has(.opening) .pitch { padding-top: 12px; gap: 10px; }
+  .home:has(.opening) h1 { font-size: 2.1rem; }
+  .home:has(.opening) .hook { font-size: 1.12rem; }
+  /* What to press comes before the explanation, so it's on the first screen. */
+  .home:has(.opening) .pitch > p:not(.hook) { order: 1; }
+}
+@media (min-width: 900px) {
+  .home:has(.opening) { display: grid; grid-template-columns: auto minmax(0, 620px); justify-content: center; align-items: center; gap: 48px; padding: 24px; }
+  .opening { padding: 0; }
+  .opening .booth { height: min(62dvh, 600px); }
+  .opening .caption { text-align: center; font-size: 1.3rem; }
+  .home:has(.opening) .pitch { margin: 0; padding: 0; }
+}
+
 /* Movement */
 @media (prefers-reduced-motion: no-preference) {
   .character .body { animation: breathe 3.4s ease-in-out var(--delay) infinite; transform-origin: 50% 100%; }
@@ -297,6 +321,7 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
   .stage .booth { animation: step-up 0.3s cubic-bezier(0.2, 1.2, 0.5, 1); }
   .bubble { animation: pop 0.22s cubic-bezier(0.2, 1.4, 0.5, 1); }
   .headline { animation: pop 0.22s cubic-bezier(0.2, 1.4, 0.5, 1); }
+  .slate { animation: roll 1.6s linear infinite; }
   .stamp { animation: stamp 0.28s cubic-bezier(0.3, 1.5, 0.6, 1); }
   .bars i { animation: grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: left; }
 }
@@ -318,5 +343,6 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 @keyframes blink { 0%, 95% { transform: scaleY(0); } 97%, 98% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
 @keyframes step-up { from { transform: translateY(24px) scale(0.96); opacity: 0; } }
 @keyframes pop { from { transform: scale(0.85); opacity: 0; } }
+@keyframes roll { to { background-position: -70.6px 0; } }
 @keyframes stamp { from { transform: scale(2.4); opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }

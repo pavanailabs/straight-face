@@ -125,7 +125,7 @@ export const film = internalAction({
     const take = await ctx.runQuery(internal.studio.take, { takeId });
     if (take.status !== "spoken") throw new ConvexError(`This take is already ${take.status}.`);
     await orFail(ctx, takeId, async () => {
-      const { portrait, direction } = take.portrait && take.direction ? { portrait: take.portrait, direction: take.direction } : houseLine(take.key);
+      const { portrait, direction } = take.portrait && take.direction ? { portrait: take.portrait, direction: take.direction } : spokenLine(take.key);
       const model = take.model ?? DEFAULT_MODEL;
       const image = await ctx.runQuery(internal.studio.portrait, { name: portrait });
       const [picture, voice] = await Promise.all([ctx.storage.get(image), ctx.storage.get(take.audio!)]);
@@ -139,11 +139,6 @@ export const film = internalAction({
     });
   },
 });
-
-function houseLine(key: string) {
-  const { character, portrait } = spokenLine(key);
-  return { portrait, direction: CASTING[character].direction };
-}
 
 /** Tries a face, a voice and a direction together, to look at before anything else is filmed. */
 export const screenTest = internalMutation({

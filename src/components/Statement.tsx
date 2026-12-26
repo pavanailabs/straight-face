@@ -6,10 +6,12 @@ import { TOPICS, sentenceFor, sqlFor } from "../../shared/claims";
 import { juryOn, type Opinion } from "../../shared/jury";
 import { LYING_FROM, readTells, type Reading } from "../../shared/tells";
 import { getName, getToken, goHome, goToRoom, goToStand, linkTo, messageFrom, saveName, share } from "../lib/session";
+import { usePreload } from "../lib/clips";
 import { LEVEL_MS, decode, knock, usePlayback, type Voice } from "../lib/sound";
 import { runHere, type LocalRun } from "../lib/sql";
 import { Booth } from "./Booth";
 import { CAST, Character } from "./Character";
+import { InMakeUp, SelfPlaying, TimeLeft } from "./Film";
 import { Polygraph } from "./Polygraph";
 import { Bars } from "./Reveal";
 
@@ -79,6 +81,10 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
   const [error, setError] = useState("");
   const reading = useMemo(() => readTells(words, [claim.a, claim.b]), [words, claim.a, claim.b]);
   const film = useRef<HTMLVideoElement>(null);
+  const [skipped, setSkipped] = useState(false);
+  const [unplayable, setUnplayable] = useState(false);
+  const [filmReady, setFilmReady] = useState(false);
+  const filmUrl = skipped || unplayable ? null : (view.film?.url ?? null);
   const playing = ms !== null;
   const heard = playing ? ms : played || answer ? Infinity : 0;
 
@@ -103,9 +109,17 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
   }
 
   const level = playing && voice ? (voice.levels[Math.floor(ms / LEVEL_MS)] ?? 0) : 0;
+  usePreload([answer?.reaction.clip ?? undefined]);
   const exposed = useSuspense(answer !== null);
   const revealed = exposed && answer !== null && !playing;
   const right = answer !== null && view.myVerdict === answer.isTrue;
+  if (view.film?.status === "filming" && !skipped && !isMine && !answer) {
+    return <InMakeUp character={character} name={name} readyAt={view.film.readyAt} skip={() => setSkipped(true)} />;
+  }
+
+  // On film, the face is the evidence, so what the detector marked stays hidden until the vote.
+  const showMarks = !filmUrl || answer !== null;
+  const reaction = revealed && !isMine ? answer.reaction : null;
   let headline = `${name} takes the stand`;
   if (isMine) headline = answer!.isTrue ? "You told the truth" : "You lied to the court";
   else if (answer && !exposed) headline = "Checking the records…";
@@ -122,9 +136,15 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
           character={character}
           mood={playing ? "talking" : revealed ? (answer.isTrue ? "honest" : "caught") : "idle"}
           open={level}
-          verdict={revealed ? answer.isTrue : undefined}
+          verdict={revealed && !(isMine && filmUrl) ? answer.isTrue : undefined}
           label={view.typed ? CAST[character].name : name}
-          film={view.film?.url && !revealed ? <video ref={film} src={view.film.url} muted playsInline preload="auto" /> : undefined}
+          film={
+            reaction?.clip?.film ? (
+              <SelfPlaying clip={reaction.clip} fallback={<Character id={character} mood={answer!.isTrue ? "honest" : "caught"} />} />
+            ) : filmUrl ? (
+              <video ref={film} src={filmUrl} onCanPlayThrough={() => setFilmReady(true)} onError={() => setUnplayable(true)} muted playsInline preload="auto" />
+            ) : undefined
+          }
         />
         <div className="testimony">
           <h1>{headline}</h1>
@@ -132,15 +152,17 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
             {words.map((word, i) => {
               const tell = reading.tells.find((t) => "word" in t && t.word === i);
               const said = heard >= word.start;
-              return <span key={i} className={`${said ? "said" : "unsaid"} ${said && tell ? "told" : ""}`}>{word.text} </span>;
+              return <span key={i} className={`${said ? "said" : "unsaid"} ${said && tell && showMarks ? "told" : ""}`}>{word.text} </span>;
             })}
           </p>
-          {voice && <Polygraph levels={voice.levels} totalMs={voice.sound.duration * 1000} ms={heard} words={words} tells={reading.tells} />}
+          {reaction && <p className="comeback">“{reaction.line}”</p>}
+          {voice && showMarks && <Polygraph levels={voice.levels} totalMs={voice.sound.duration * 1000} ms={heard} words={words} tells={reading.tells} />}
           <div className="actions">
-            <button className={played || answer ? "button" : "button primary big"} disabled={!voice || playing} onClick={start}>
-              {failed ? "Couldn’t load the voice" : !voice ? "Loading the voice…" : played || answer ? "Play it again" : "Hear the testimony"}
+            <button className={played || answer ? "button" : "button primary big"} disabled={!voice || playing || (filmUrl !== null && !filmReady && !answer)} onClick={start}>
+              {failed ? "Couldn’t load the voice" : !voice ? "Loading the voice…" : filmUrl && !filmReady && !answer ? "Loading the film…" : played || answer ? "Play it again" : filmUrl ? "Watch the testimony" : "Hear the testimony"}
             </button>
           </div>
+          {filmUrl && !answer && <p className="small">{CAST[character].name} acts out how {name} sounded, but was never told if it’s true.</p>}
         </div>
       </section>
 
@@ -246,7 +268,6 @@ function Juror({ opinion: { character, believes, line }, fooled }: { opinion: Op
 }
 
 function Invite({ view, slug, token }: { view: View; slug: string; token: string }) {
-  const makeFilm = useMutation(api.stand.makeFilm);
   const remove = useMutation(api.stand.remove);
   const [note, setNote] = useState("");
   const [sure, setSure] = useState(false);
@@ -257,13 +278,11 @@ function Invite({ view, slug, token }: { view: View; slug: string; token: string
       <h2>Now fool somebody real</h2>
       <div className="actions">
         <button className="button primary" onClick={() => void share("Am I lying? Listen and decide.", linkTo(`s/${slug}`)).then(setNote)}>Send your link</button>
-        {view.canFilm && <button className="button" onClick={() => void attempt(makeFilm({ slug, token }))}>Film it with {who}</button>}
-        {view.film?.url && <a className="button" href={view.film.url} target="_blank" rel="noreferrer">Open the film</a>}
+        {view.film?.url && <a className="button" href={view.film.url} target="_blank" rel="noreferrer">Open your film</a>}
         <button className="button quiet" onClick={() => goToStand(view.roomCode ?? undefined)}>Another claim</button>
       </div>
-      {view.canFilm && <p className="small">Filming sends your recording to Hedra, which makes {who} say it in your voice.</p>}
-      {view.film?.status === "filming" && <p className="small" role="status">{who} is in make-up. The film appears here by itself.</p>}
-      {view.film?.status === "failed" && <p className="small" role="status">The film crew couldn’t do it this time. The drawing still has your voice.</p>}
+      {view.film?.status === "filming" && <p role="status">{who} is being filmed saying it in your voice. <TimeLeft readyAt={view.film.readyAt} /> You can send the link now.</p>}
+      {view.film?.status === "failed" && <p className="small" role="status">The film didn’t work this time, so your friends will see the drawing. It still has your voice.</p>}
       <p role="status" className="small">{note}</p>
       <p className="small">
         {sure ? (

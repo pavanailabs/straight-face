@@ -31,16 +31,34 @@ export const CASTING: Record<CharacterId, { voice: string; look: string; directi
   },
 };
 
+/** What each suspect says when the records are in, once a player has spoken through them. */
+export const REACTIONS: Record<CharacterId, { caught: string; honest: string }> = {
+  vinnie: { caught: "I want a lawyer. And some bread. Mostly the bread.", honest: "First time for everything. Don't tell my mother." },
+  marguerite: { caught: "I was under oath? Darling, I thought it was a toast.", honest: "Honest, darling. Nobody is more surprised than I am." },
+  doug: { caught: "That is not my moustache. I have never seen that moustache.", honest: "As I said. The truth. Like all human men." },
+  biscuit: { caught: "Fine. I lied. I'd do it again. I'm going back to bed.", honest: "I told the truth. You may leave." },
+  pip: { caught: "I knew they'd check! Nobody ever checks!", honest: "It was true! It was true the whole time! Why was I sweating?!" },
+};
+const HOW_THEY_TAKE_IT = {
+  caught: "It has just been caught lying: it flinches, slumps and avoids the camera.",
+  honest: "It has just been proved right: it relaxes and looks extremely pleased with itself.",
+};
+
 export type Part = "line" | "quip";
 
-/** Every spoken line has a key, such as "dog-names/doug/quip". */
-export function spokenLine(key: string) {
+/** Every spoken line has a key, such as "dog-names/doug/quip" or "reaction/doug/caught". */
+export function spokenLine(key: string): { character: CharacterId; text: string; portrait: string; direction: string } {
   const [roundId, character, part] = key.split("/");
+  if (roundId === "reaction" && character in REACTIONS && (part === "caught" || part === "honest")) {
+    const who = character as CharacterId;
+    return { character: who, text: REACTIONS[who][part], portrait: `${who}-${part === "caught" ? "caught" : "straight"}`, direction: `${CASTING[who].look} ${HOW_THEY_TAKE_IT[part]} The camera is fixed and the background does not change.` };
+  }
   const claim = ROUNDS.find((r) => r.id === roundId)?.claims.find((c) => c.character === character);
   if (!claim || (part !== "line" && part !== "quip")) throw new Error(`No such line: ${key}`);
   // Only liars look caught, and only once the truth is out.
   const pose = part === "quip" && !claim.isTrue ? "caught" : "straight";
-  return { character: claim.character, text: claim[part], portrait: `${claim.character}-${pose}` };
+  return { character: claim.character, text: claim[part], portrait: `${claim.character}-${pose}`, direction: CASTING[claim.character].direction };
 }
 
+export const reactionKey = (character: CharacterId, isTrue: boolean) => `reaction/${character}/${isTrue ? "honest" : "caught"}`;
 export const lineKey = (roundId: string, character: CharacterId, part: Part) => `${roundId}/${character}/${part}`;

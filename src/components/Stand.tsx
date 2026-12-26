@@ -1,4 +1,4 @@
-import { useAction } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import type { CharacterId } from "../../convex/content/rounds";
@@ -139,6 +139,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
   const recorder = useRef<Recorder | null>(null);
   const playback = usePlayback(take?.voice ?? null);
   const who = CAST[character].name;
+  const filming = useQuery(api.stand.front, {})?.filming ?? false;
 
   async function finish() {
     const current = recorder.current;
@@ -200,6 +201,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
         <Booth character={character} mood={recording || at !== null ? "talking" : "idle"} open={level} label={who} />
         <div className="testimony">
           <p className="cue"><span>Say this, in your own words:</span> {sentenceFor(claim)}</p>
+          {filming && state === "waiting" && <p className="small">{who} acts it out on film. Every “um” and pause will show on that face.</p>}
           <Polygraph levels={take ? take.voice.levels : levels} totalMs={take ? take.voice.sound.duration * 1000 : LIMIT_MS} ms={take ? (at ?? Infinity) : Infinity} />
           <div className="actions">
             {(state === "waiting" || state === "asking") && <button className="button primary big" disabled={state === "asking"} onClick={() => void start()}>Start talking</button>}
@@ -218,7 +220,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
               No microphone? <button className="link" onClick={() => void send()}>Let {who} read it out</button> or <button className="link" onClick={back}>change the claim</button>.
             </p>
           )}
-          <p className="small">Your recording goes to AssemblyAI to be written down. Anyone with your link can hear it. Our copy is deleted after three days, or whenever you say so.</p>
+          <p className="small">Your recording goes to AssemblyAI to be written down{filming && `, then to Hedra, which films ${who} saying it in your voice`}. Anyone with your link can hear it. Our {filming ? "copies are" : "copy is"} deleted after three days, or whenever you say so.</p>
         </div>
       </section>
     </main>

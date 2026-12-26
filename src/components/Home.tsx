@@ -2,7 +2,12 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import type { CharacterId } from "../../convex/content/rounds";
+import type { Clip } from "../../shared/clip";
 import { getName, getToken, goToRoom, goToStand, goToStatement, messageFrom, saveName } from "../lib/session";
+import { Booth } from "./Booth";
+import { CAST, Character } from "./Character";
+import { SelfPlaying } from "./Film";
+import { SoundButton } from "./Interview";
 import { Lineup } from "./Lineup";
 
 // A taste of the game. The answers aren't here: you have to play for those.
@@ -16,6 +21,7 @@ const BEAT_MS = 4600;
 export function Home() {
   const createRoom = useMutation(api.game.createRoom);
   const example = useQuery(api.stand.example, {});
+  const front = useQuery(api.stand.front, {});
   const [tick, setTick] = useState(0);
   const [form, setForm] = useState<"none" | "host" | "join">("none");
   const [name, setName] = useState(getName);
@@ -54,13 +60,14 @@ export function Home() {
 
   return (
     <main className="home">
-      <Lineup cast={TEASER} speaker={speaker} progress={progress} />
+      {front?.film ? <Opening {...front.film} /> : <Lineup cast={TEASER} speaker={speaker} progress={progress} />}
       <section className="pitch">
         <h1>Straight Face</h1>
         <p className="hook">Lie to your friends in your own voice, with a raccoon’s face.</p>
         <p>
-          Swear to something about New York, true or not. A joke lie detector marks every “um”, your friends vote, and the
-          city’s own records expose you.
+          {front?.filming
+            ? "Swear to something about New York, true or not. An animal says it on film in your voice, and every “um” shows on its face. Your friends vote, and the city’s own records expose you."
+            : "Swear to something about New York, true or not. A joke lie detector marks every “um”, your friends vote, and the city’s own records expose you."}
         </p>
         <div className="actions">
           <button className="button primary" onClick={() => goToStand()}>Take the stand</button>
@@ -88,9 +95,25 @@ export function Home() {
         )}
         <p className="error" role="alert">{error}</p>
         <p className="small">
-          Free, no sign-up. {example && <button className="link" onClick={() => goToStatement(example)}>Hear somebody else’s first</button>}
+          Free, no sign-up. {example && <button className="link" onClick={() => goToStatement(example)}>Try somebody else’s first</button>}
         </p>
       </section>
     </main>
+  );
+}
+
+/** The first thing anyone sees: one of the liars, on film. */
+function Opening({ character, line, clip }: { character: CharacterId; line: string; clip: Clip }) {
+  const [ms, setMs] = useState(0);
+  const words = line.split(" ");
+  return (
+    <section className="opening" aria-label={`${CAST[character].name} speaks`}>
+      <Booth character={character} mood="talking" open={0} label={CAST[character].name} film={<SelfPlaying clip={clip} fallback={<Character id={character} mood="idle" />} onTime={setMs} loop />} />
+      <p className="caption">
+        <span className="visually-hidden">{`${CAST[character].name}: ${line}`}</span>
+        <span aria-hidden="true">{words.map((word, i) => <span key={i} className={(clip.words[i]?.[0] ?? 0) <= ms ? "said" : "unsaid"}>{word} </span>)}</span>
+      </p>
+      <SoundButton />
+    </section>
   );
 }
