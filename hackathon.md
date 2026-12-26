@@ -3,17 +3,17 @@
 - **Project:** Straight Face
 - **Event:** Build Break
 - **What it does:** A party game about lying. Players swear out loud, in their own voice, to something about New York that may not be true, and a cartoon animal says it for them. A joke lie detector marks their pauses, friends vote from a link, then a SQL query over New York City open data shows the truth. A warm-up game has three animals to catch out first.
-- **Live app:** not deployed
+- **Live app:** https://pavanailabs.github.io/straight-face/
 - **Repo:** https://github.com/pavanailabs/straight-face
-- **Frontend:** not deployed
-- **Convex deployment:** not deployed
+- **Frontend:** GitHub Pages
+- **Convex deployment:** https://merry-crane-626.convex.cloud
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, scheduled functions, crons, realtime queries, file storage, declared environment variables, registered component
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-26T15:15:57Z
+- **Last updated:** 2026-12-26T15:23:46Z
 
 ## Partner evidence
 
@@ -90,3 +90,10 @@ stand-ins. Neither is listed as a partner until it has really run (`convex/stand
 `src/components/Stand.tsx`, `src/components/Statement.tsx`,
 `src/components/Polygraph.tsx`, `tests/stand.test.ts`, `tests/stand-rules.test.ts`,
 `tests/stand.mjs`).
+
+### 2026-12-26 - 51f1ae8
+Put the game online: the server runs on a Convex production deployment, and a GitHub
+Actions workflow tests, builds and publishes the site to GitHub Pages. Both browser tests
+then passed against the public address. The online server had no AssemblyAI key at that
+point, so those runs also used stand-in word times (`.github/workflows/pages.yml`,
+`README.md`, `tests/e2e.mjs`, `tests/stand.mjs`).
