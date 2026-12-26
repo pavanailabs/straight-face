@@ -371,7 +371,7 @@ export const view = query({
 function openingClips(next: Doc<"rooms">["lineup"][number] | undefined) {
   if (!next) return [];
   const round = roundById(next.roundId);
-  return next.order.map((i) => clipFor(round, i, "line")?.file).filter((file) => file !== undefined);
+  return next.order.map((i) => clipFor(round, i, "line")).filter((clip) => clip !== undefined).map(({ file, film }) => ({ file, film }));
 }
 
 /** Scores are saved as soon as someone votes. Until the reveal, show what they were before it. */

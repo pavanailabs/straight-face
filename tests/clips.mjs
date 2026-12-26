@@ -1,4 +1,5 @@
-// Checks the talking clips in a real browser: video and sound start on time, and nothing
+// Checks the recorded lines in a real browser: sound (and video, for lines that were filmed)
+// starts on time, the drawn mouth follows the voice, and nothing
 // about the answer is downloaded before the vote. Needs clips, `npx convex dev` and `npm run dev`.
 // Usage: node tests/clips.mjs [url] [folder for screenshots]
 // Uses Google Chrome, because Playwright's own Chromium can't play MP4 files.
@@ -9,6 +10,7 @@ const url = process.argv[2] ?? "http://127.0.0.1:5199/";
 const shots = process.argv[3];
 const source = execFileSync("node", ["--no-warnings", "--input-type=module-typescript", "-e", 'import { CLIPS } from "./convex/content/clips.ts"; console.log(JSON.stringify(CLIPS))'], { encoding: "utf8" });
 const quips = Object.entries(JSON.parse(source)).filter(([key]) => key.endsWith("/quip")).map(([, clip]) => clip.file);
+const filmed = Object.values(JSON.parse(source)).some((clip) => clip.film);
 if (quips.length === 0) throw new Error("There are no clips to check.");
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -35,6 +37,16 @@ await page.addInitScript(() => {
 
 /** How far the picture is from where the captions say it should be, in milliseconds. */
 async function drift() {
+  if (!filmed) {
+    // A drawn suspect: the captions move, and the mouth opens and closes with the sound.
+    await page.waitForFunction(() => document.querySelectorAll(".stage .caption .said").length > 1);
+    const mouths = new Set();
+    for (let i = 0; i < 20; i++) {
+      mouths.add(await page.locator(".stage .booth svg").evaluate((svg) => svg.innerHTML));
+      await page.waitForTimeout(50);
+    }
+    return { ms: 0, said: await page.locator(".caption .said").count(), muted: true, mouths: mouths.size };
+  }
   await page.waitForFunction(() => document.querySelector(".stage video")?.currentTime > 0.6);
   return page.evaluate(() => {
     const video = document.querySelector(".stage video");
@@ -46,7 +58,8 @@ async function drift() {
 await page.goto(url);
 await page.getByRole("button", { name: "Catch the liars" }).click();
 const talk = await drift();
-check(talk.said > 0 && talk.muted, `the video plays with the captions (${Math.round(talk.ms)} ms in, ${talk.said} words said)`);
+check(filmed || talk.mouths > 4, `the drawn mouth follows the voice (${talk.mouths} positions in a second)`);
+check(talk.said > 0 && talk.muted, filmed ? `the video plays with the captions (${Math.round(talk.ms)} ms in, ${talk.said} words said)` : `the captions move along with the voice (${talk.said} words said)`);
 const sounds = await page.evaluate(() => window.sounds);
 check(sounds.length === 1 && sounds[0].state === "running", `the voice starts once (${JSON.stringify(sounds)})`);
 if (shots) await page.screenshot({ path: `${shots}/clip-talk.png` });

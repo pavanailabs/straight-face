@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CharacterId } from "../../convex/content/rounds";
 import type { Clip } from "../../shared/clip";
 import { useClip } from "../lib/clips";
-import { play, useSound } from "../lib/sound";
+import { LEVEL_MS, play, useSound } from "../lib/sound";
 import { Booth } from "./Booth";
 import { CAST } from "./Character";
 import { mouthAt } from "./Lineup";
@@ -23,7 +23,7 @@ type Props = {
 /** One suspect, up close, while they talk. */
 export function Interview({ character, number, line, clip, progress, verdict, mine, children }: Props) {
   const ms = progress * (clip?.ms ?? 0);
-  const loaded = useClip(clip?.file);
+  const loaded = useClip(clip);
   const sound = useSound();
   const video = useRef<HTMLVideoElement>(null);
   const [unplayable, setUnplayable] = useState(false);
@@ -51,11 +51,11 @@ export function Interview({ character, number, line, clip, progress, verdict, mi
       <Booth
         character={character}
         mood={mood}
-        open={speaking ? mouthAt(line, progress) : 0}
+        open={loaded ? (started ? (loaded.levels[Math.floor(ms / LEVEL_MS)] ?? 0) : 0) : speaking ? mouthAt(line, progress) : 0}
         verdict={verdict}
         mine={mine}
         label={<><b>{number}</b> {CAST[character].name}</>}
-        film={loaded && !unplayable ? <video ref={video} src={loaded.video} onError={() => setUnplayable(true)} muted playsInline preload="auto" /> : undefined}
+        film={loaded?.video && !unplayable ? <video ref={video} src={loaded.video} onError={() => setUnplayable(true)} muted playsInline preload="auto" /> : undefined}
       />
       <div className="testimony">
         <p className="caption">

@@ -13,9 +13,10 @@ you have to pick the honest one.
 
 - **Convex** runs the rooms, votes, timers, recordings and live updates. The answer to a
   claim is only sent to people who have already voted (`convex/stand.ts`, `convex/game.ts`).
-- **AssemblyAI** is asked to write a recording down word by word, with times. Plain code
-  turns those times into pauses, fillers and restarts (`convex/stand.ts`, `shared/tells.ts`).
-  They're really measured, but they don't prove anything: the lie detector is a joke.
+- **AssemblyAI** writes each recording down word by word, with times. Plain code turns
+  those times into pauses, fillers and restarts (`convex/stand.ts`, `shared/tells.ts`).
+  They're really measured, but they don't prove anything: the lie detector is a joke. Its
+  voices also play all five animals (`convex/studio.ts`, `convex/content/cast.ts`).
 - **SQLite** runs in each player's browser and settles every claim over saved copies of NYC
   Open Data (`src/lib/sql.ts`, `shared/claims.ts`).
 

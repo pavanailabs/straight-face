@@ -40,8 +40,8 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
     window.scrollTo(0, 0);
   }, [revealed]);
   // The excuses only reach this device after the vote, so they load while the queries run.
-  const excuses = reveal.order.map((i) => view.answer!.claims[i].clip?.file);
-  usePreload([...round.claims.map((c) => c.clip?.file), ...excuses, ...view.upNext]);
+  const excuses = reveal.order.map((i) => view.answer!.claims[i].clip);
+  usePreload([...round.claims.map((c) => c.clip), ...excuses, ...view.upNext]);
   const hasClips = round.claims.some((c) => c.clip);
   const waiting = view.players.filter((p) => !p.hasVoted);
   const left = round.voteDeadline === null ? null : Math.max(0, round.voteDeadline - now);
