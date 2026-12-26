@@ -8,6 +8,14 @@ export const roomStatus = v.union(
   v.literal("final"),
 );
 
+export const character = v.union(
+  v.literal("vinnie"),
+  v.literal("marguerite"),
+  v.literal("doug"),
+  v.literal("biscuit"),
+  v.literal("pip"),
+);
+
 export default defineSchema({
   rooms: defineTable({
     code: v.string(),
@@ -56,9 +64,50 @@ export default defineSchema({
     picks: v.array(v.number()),
   }).index("by_round", ["roundId"]),
 
+  /** Players who took the stand: what they claimed, and how they said it. */
+  statements: defineTable({
+    /** The secret part of the link. Anyone who has it can listen and vote. */
+    slug: v.string(),
+    token: v.string(),
+    name: v.string(),
+    character,
+    claim: v.object({ topic: v.union(v.literal("dogs"), v.literal("restaurants"), v.literal("trees")), a: v.string(), b: v.string() }),
+    /** Whether the claim is true, and the two counts behind it. */
+    isTrue: v.boolean(),
+    counts: v.array(v.number()),
+    /** Set when the suspect says it for a player without a microphone. */
+    typed: v.boolean(),
+    status: v.union(v.literal("listening"), v.literal("ready"), v.literal("failed")),
+    problem: v.optional(v.string()),
+    audio: v.optional(v.id("_storage")),
+    audioMs: v.optional(v.number()),
+    words: v.optional(v.array(v.object({ text: v.string(), start: v.number(), end: v.number() }))),
+    wobble: v.optional(v.number()),
+    /** The room it was made in, if any. */
+    roomCode: v.optional(v.string()),
+    film: v.optional(v.id("takes")),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_room", ["roomCode"]),
+
+  verdicts: defineTable({
+    statementId: v.id("statements"),
+    token: v.string(),
+    name: v.string(),
+    believes: v.boolean(),
+  }).index("by_statement_token", ["statementId", "token"]),
+
+  /** How often people, and the joke lie detector, have been right. One row. */
+  record: defineTable({
+    people: v.number(),
+    peopleRight: v.number(),
+    detector: v.number(),
+    detectorRight: v.number(),
+  }),
+
   /** Portraits and talking clips being made in the studio. Players never see this table. */
   takes: defineTable({
-    kind: v.union(v.literal("portrait"), v.literal("clip")),
+    kind: v.union(v.literal("portrait"), v.literal("clip"), v.literal("player")),
     /** A portrait's name, or the key of a spoken line. */
     key: v.string(),
     status: v.union(

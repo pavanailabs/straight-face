@@ -10,10 +10,12 @@
 
 import type * as content_cast from "../content/cast.js";
 import type * as content_clips from "../content/clips.js";
+import type * as content_records from "../content/records.js";
 import type * as content_rounds from "../content/rounds.js";
 import type * as crons from "../crons.js";
 import type * as game from "../game.js";
 import type * as limits from "../limits.js";
+import type * as stand from "../stand.js";
 import type * as studio from "../studio.js";
 
 import type {
@@ -25,10 +27,12 @@ import type {
 declare const fullApi: ApiFromModules<{
   "content/cast": typeof content_cast;
   "content/clips": typeof content_clips;
+  "content/records": typeof content_records;
   "content/rounds": typeof content_rounds;
   crons: typeof crons;
   game: typeof game;
   limits: typeof limits;
+  stand: typeof stand;
   studio: typeof studio;
 }>;
 

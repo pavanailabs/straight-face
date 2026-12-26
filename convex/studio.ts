@@ -6,9 +6,12 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
 import { CASTING, spokenLine } from "./content/cast";
+import { character } from "./schema";
 
 /** Hedra jobs are refused once their prices would add up to more than this. */
 export const SPEND_LIMIT_USD = 9;
+/** The part of it that players' own films may use. */
+export const PLAYER_LIMIT_USD = 5;
 const CHECK_EVERY_MS = 10_000;
 const GIVE_UP_AFTER = 90;
 const SAMPLE_RATE = 24_000;
@@ -55,7 +58,7 @@ export function toWav(samples: Uint8Array<ArrayBuffer>): Blob {
   return new Blob([header.buffer, samples], { type: "audio/wav" });
 }
 
-async function speak(text: string, voice: string) {
+export async function speak(text: string, voice: string) {
   const response = await fetch("https://tts.us.assemblyai.com/v1/speech/events", {
     method: "POST",
     headers: { Authorization: secret("ASSEMBLYAI_API_KEY"), "Content-Type": "application/json" },
@@ -151,6 +154,26 @@ export const film = internalAction({
   },
 });
 
+/** Puts a player's own voice into the suspect they chose. */
+export const filmPlayer = internalAction({
+  args: { takeId: v.id("takes"), character },
+  handler: async (ctx, { takeId, character }) => {
+    await orFail(ctx, takeId, async () => {
+      const take = await ctx.runQuery(internal.studio.take, { takeId });
+      const image = await ctx.runQuery(internal.studio.portrait, { name: `${character}-straight` });
+      const [picture, voice] = await Promise.all([ctx.storage.get(image), ctx.storage.get(take.audio!)]);
+      const [start_image, audio] = await Promise.all([upload(picture!, "portrait.png"), upload(voice!, "statement.wav")]);
+      await submit(ctx, takeId, DEFAULT_MODEL, {
+        prompt: CASTING[character].direction,
+        aspect_ratio: "3:4",
+        resolution: "540p",
+        start_image,
+        audio,
+      });
+    });
+  },
+});
+
 /** Draws a new portrait with an image model on Hedra. */
 export const paint = internalAction({
   args: { name: v.string(), prompt: v.string(), model: v.optional(v.string()) },
@@ -174,6 +197,8 @@ export const check = internalAction({
         // A signed link on another host: the key must not go with it.
         const file = await fetch(output.url);
         if (!file.ok) throw new Error(`Download failed: ${file.status}`);
+        // A player can delete their statement while it's being filmed.
+        if (take.kind === "player" && !take.audio) return;
         const saved = await ctx.storage.store(await file.blob());
         await ctx.runMutation(internal.studio.save, { takeId, fields: { status: "done", output: saved } });
         return;
@@ -198,7 +223,10 @@ export const reserve = internalMutation({
     const take = (await ctx.db.get("takes", takeId))!;
     if (take.costUsd !== undefined) throw new ConvexError("This take has already been paid for.");
     // Failed jobs still count: better to stop early than to overspend.
-    const spent = (await ctx.db.query("takes").take(1000)).reduce((sum, t) => sum + (t.costUsd ?? 0), 0);
+    const all = await ctx.db.query("takes").take(1000);
+    const spent = all.reduce((sum, t) => sum + (t.costUsd ?? 0), 0);
+    const onPlayers = all.reduce((sum, t) => sum + (t.kind === "player" ? (t.costUsd ?? 0) : 0), 0);
+    if (take.kind === "player" && onPlayers + costUsd > PLAYER_LIMIT_USD) throw new ConvexError("The film budget is used up.");
     if (spent + costUsd > SPEND_LIMIT_USD) {
       throw new ConvexError(`Over the limit: $${spent.toFixed(2)} used, this needs $${costUsd.toFixed(2)}, the limit is $${SPEND_LIMIT_USD}.`);
     }
