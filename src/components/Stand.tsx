@@ -57,7 +57,9 @@ export function Stand({ roomCode }: { roomCode?: string }) {
         <p className="says">{sentenceFor({ ...claim, a: claim.a || "…", b: claim.b || "…" })}</p>
         <div className="pair">
           <label>More<input list="known" value={claim.a} maxLength={30} onChange={(e) => setClaim({ ...claim, a: e.target.value })} required /></label>
-          <button type="button" className="swap" onClick={() => setClaim({ ...claim, a: claim.b, b: claim.a })}>Swap</button>
+          <button type="button" className="swap" aria-label="Swap" title="Swap" onClick={() => setClaim({ ...claim, a: claim.b, b: claim.a })}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" /></svg>
+          </button>
           <label>than<input list="known" value={claim.b} maxLength={30} onChange={(e) => setClaim({ ...claim, b: e.target.value })} required /></label>
         </div>
         {claim.topic === "dogs" && <p className="small">Try your own name. Every name given to at least five licensed dogs is in here.</p>}
