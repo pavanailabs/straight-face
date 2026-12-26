@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-26T15:31:45Z
+- **Last updated:** 2026-12-26T18:48:57Z
 
 ## Partner evidence
 
@@ -112,3 +112,13 @@ and the drawn mouths follow the loudness of the sound. No films have been made
 (`convex/stand.ts`, `shared/tells.ts`, `convex/content/clips.ts`, `public/clips/`,
 `src/lib/clips.ts`, `src/components/Interview.tsx`, `scripts/save-clips.mjs`,
 `tests/clips.mjs`, `tests/stand-rules.test.ts`).
+
+### 2026-12-27 - 75387f3
+
+A person recorded a statement on the live site for the first time. AssemblyAI caught their
+"um" and the 0.7-second pause before it, and the joke lie detector wrongly called their
+true claim a lie.
+
+While filming examples on the live site, long names such as "Chewbacca" and "Norway maple"
+turned out to be cut off in the claim boxes. The boxes now have room for them down to a
+360-pixel-wide phone (`src/components/Stand.tsx`, `src/styles.css`).
