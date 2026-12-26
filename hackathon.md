@@ -8,16 +8,17 @@
 - **Frontend:** GitHub Pages
 - **Convex deployment:** https://merry-crane-626.convex.cloud
 - **Components:** @convex-dev/rate-limiter
-- **Partner stack:** convex
+- **Partner stack:** convex, assemblyai
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, scheduled functions, crons, realtime queries, file storage, declared environment variables, registered component
 - **Auth:** none
-- **AI models:** none
+- **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-26T15:23:46Z
+- **Last updated:** 2026-12-26T15:31:45Z
 
 ## Partner evidence
 
 - **Convex:** rooms, players, secret votes, scores and round timing. Every screen subscribes to one live query, scheduled functions close the vote and move on if the host leaves, crons delete old rooms and recordings, and the rate limiter component caps new rooms, recordings and films. Recordings sit in file storage, and votes on them appear live on the speaker's screen (`convex/schema.ts`, `convex/game.ts`, `convex/stand.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/App.tsx`)
+- **AssemblyAI:** writes down each player's recording with a time for every word, "um"s included, which is what the joke lie detector measures. Its voices speak all 36 warm-up lines, and read a claim out for players without a microphone (`convex/stand.ts`, `convex/studio.ts`, `convex/convex.config.ts`, `convex/content/cast.ts`, `convex/content/clips.ts`)
 
 ## Log
 
@@ -97,3 +98,17 @@ Actions workflow tests, builds and publishes the site to GitHub Pages. Both brow
 then passed against the public address. The online server had no AssemblyAI key at that
 point, so those runs also used stand-in word times (`.github/workflows/pages.yml`,
 `README.md`, `tests/e2e.mjs`, `tests/stand.mjs`).
+
+### 2026-12-26 - bffb1d5
+AssemblyAI ran for real for the first time, on the live site. It kept the "um"s, "uh"s,
+an "er" and repeated words in test recordings with American, British, Australian and
+Indian computer voices, and the server call took about 0.15 seconds in the run that was
+measured. It missed one of two deliberate pauses, because word times spread slightly into
+the silence around them, so the pause limit now comes from those measurements. All of
+these were computer-made voices; a person's voice and a real phone are still to be tested.
+
+Recorded all 36 warm-up lines with AssemblyAI voices. The animals now speak them out loud,
+and the drawn mouths follow the loudness of the sound. No films have been made
+(`convex/stand.ts`, `shared/tells.ts`, `convex/content/clips.ts`, `public/clips/`,
+`src/lib/clips.ts`, `src/components/Interview.tsx`, `scripts/save-clips.mjs`,
+`tests/clips.mjs`, `tests/stand-rules.test.ts`).
