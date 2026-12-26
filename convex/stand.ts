@@ -1,8 +1,9 @@
 // "Take the stand": a player says a claim out loud, true or not, and friends with the link
 // vote on it. AssemblyAI writes down exactly how it was said, hesitations included.
 import { ConvexError, v } from "convex/values";
+import { directionFor } from "../shared/acting";
 import { sentenceFor } from "../shared/claims";
-import { LYING_FROM, readTells } from "../shared/tells";
+import { LYING_FROM, readTells, type HeardWord } from "../shared/tells";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -195,7 +196,9 @@ export const finish = internalMutation({
       return;
     }
     const { wobble } = readTells(heard.words, [statement.claim.a, statement.claim.b]);
-    await ctx.db.patch("statements", statementId, { ...heard, wobble, status: "ready" });
+    const audio = heard.audio ?? statement.audio;
+    const film = audio && heard.words.length > 0 ? await startFilm(ctx, statement, audio, heard.words, heard.audioMs ?? 0) : undefined;
+    await ctx.db.patch("statements", statementId, { ...heard, wobble, film, status: "ready" });
     // The detector only gets to judge real people.
     if (!statement.typed) await score(ctx, "detector", wobble >= LYING_FROM === !statement.isTrue);
   },
@@ -230,24 +233,29 @@ export const judge = mutation({
   },
 });
 
-/** Makes a Hedra film of the player's statement. Only its owner can ask, and only while the budget lasts. */
-export const makeFilm = mutation({
-  args: { slug: v.string(), token: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { slug, token }) => {
-    const statement = await bySlug(ctx, slug);
-    if (!statement || statement.token !== token) fail("Only the person on the stand can do that.");
-    if (statement.status !== "ready" || statement.film) return null;
-    if (env.PLAYER_FILMS !== "on") fail("The film crew isn't here yet.");
-    const mine = await limits.limit(ctx, "filmPerBrowser", { key: token });
-    const all = mine.ok ? await limits.limit(ctx, "film") : mine;
-    if (!all.ok) fail("The film crew has gone home for today.");
-    const takeId = await ctx.db.insert("takes", { kind: "player", key: `player/${statement._id}`, status: "queued", audio: statement.audio });
-    await ctx.db.patch("statements", statement._id, { film: takeId });
-    await ctx.scheduler.runAfter(0, internal.studio.filmPlayer, { takeId, character: statement.character });
-    return null;
-  },
-});
+/**
+ * Every statement gets a film while there's money for one. It's directed by how the claim was
+ * said and never by the truth. Without a film, the drawing speaks instead.
+ */
+async function startFilm(ctx: MutationCtx, statement: Doc<"statements">, audio: Id<"_storage">, words: HeardWord[], audioMs: number) {
+  if (env.PLAYER_FILMS !== "on" || !env.HEDRA_API_KEY) return undefined;
+  if ((await spentOnFilms(ctx)) > PLAYER_LIMIT_USD - FILM_COST_USD) return undefined;
+  const mine = await limits.limit(ctx, "filmPerBrowser", { key: statement.token });
+  const all = mine.ok ? await limits.limit(ctx, "film") : mine;
+  if (!all.ok) return undefined;
+  const reading = readTells(words, [statement.claim.a, statement.claim.b]);
+  const takeId = await ctx.db.insert("takes", {
+    kind: "player",
+    key: `player/${statement._id}`,
+    status: "spoken",
+    portrait: `${statement.character}-straight`,
+    direction: directionFor(CASTING[statement.character].look, reading),
+    filmMs: Math.min(audioMs, Math.round(words[words.length - 1].end) + 600),
+    audio,
+  });
+  await ctx.scheduler.runAfter(0, internal.studio.film, { takeId });
+  return takeId;
+}
 
 export const view = query({
   args: { slug: v.string(), token: v.string() },
@@ -259,7 +267,6 @@ export const view = query({
     const myVerdict = verdicts.find((x) => x.token === token)?.believes ?? null;
     const film = statement.film ? await ctx.db.get("takes", statement.film) : null;
     const open = isMine || myVerdict !== null;
-    const canFilm = isMine && !statement.typed && !film && env.PLAYER_FILMS === "on" && Boolean(env.HEDRA_API_KEY) && (await spentOnFilms(ctx)) < PLAYER_LIMIT_USD - FILM_COST_USD;
     const record = open ? await ctx.db.query("record").first() : null;
     return {
       name: statement.name,
@@ -269,12 +276,15 @@ export const view = query({
       status: statement.status,
       problem: statement.problem ?? null,
       isMine,
-      canFilm,
       roomCode: statement.roomCode ?? null,
       audioUrl: statement.status === "ready" && statement.audio ? await ctx.storage.getUrl(statement.audio) : null,
       audioMs: statement.audioMs ?? 0,
       words: statement.words ?? [],
-      film: film ? { status: film.status === "done" ? ("done" as const) : film.status === "failed" ? ("failed" as const) : ("filming" as const), url: film.output ? await ctx.storage.getUrl(film.output) : null } : null,
+      film: film && {
+        status: film.status === "done" ? ("done" as const) : film.status === "failed" ? ("failed" as const) : ("filming" as const),
+        url: film.output ? await ctx.storage.getUrl(film.output) : null,
+        readyAt: film.readyAt ?? null,
+      },
       juryCount: verdicts.length,
       myVerdict,
       /** Only for people who have voted, and the person on the stand. */

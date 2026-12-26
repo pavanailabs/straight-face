@@ -110,7 +110,7 @@ export default defineSchema({
 
   /** Portraits and talking clips being made in the studio. Players never see this table. */
   takes: defineTable({
-    kind: v.union(v.literal("portrait"), v.literal("clip"), v.literal("player")),
+    kind: v.union(v.literal("portrait"), v.literal("clip"), v.literal("player"), v.literal("reaction"), v.literal("test")),
     /** A portrait's name, or the key of a spoken line. */
     key: v.string(),
     status: v.union(
@@ -122,12 +122,21 @@ export default defineSchema({
     ),
     voice: v.optional(v.string()),
     model: v.optional(v.string()),
+    /** The picture to bring to life, and how it should act. */
+    portrait: v.optional(v.string()),
+    direction: v.optional(v.string()),
+    /** How much of the recording to film. Silence at the end costs money too. */
+    filmMs: v.optional(v.number()),
     audio: v.optional(v.id("_storage")),
     audioMs: v.optional(v.number()),
     words: v.optional(v.array(v.object({ word: v.string(), start: v.number(), end: v.number() }))),
     /** Hedra's price for the job, saved before it's sent. */
     costUsd: v.optional(v.number()),
     jobId: v.optional(v.string()),
+    /** When Hedra started, when it expects to finish, and when it did. */
+    sentAt: v.optional(v.number()),
+    readyAt: v.optional(v.number()),
+    doneAt: v.optional(v.number()),
     output: v.optional(v.id("_storage")),
     error: v.optional(v.string()),
   }).index("by_key", ["key"]),

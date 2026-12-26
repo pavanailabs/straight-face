@@ -15,9 +15,11 @@ const LIE = { topic: "dogs", a: "Fido", b: "Kevin" } as const;
 /** Pretend AssemblyAI and Hedra. `heard` is what the player seems to have said. */
 function fakeServices({ heard = "New York has more dogs called Kevin than Fido", cost = 0.15 } = {}) {
   const calls: string[] = [];
+  const directions: string[] = [];
   const json = (body: unknown) => new Response(JSON.stringify(body));
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     calls.push(url);
+    if (url.endsWith("/models/hedra-avatar")) directions.push(JSON.parse(String(init.body)).input.prompt);
     if (url === "https://sync.assemblyai.com/v1/transcribe") {
       const words = heard.split(" ").filter(Boolean).map((text, i) => ({ text, start: 300 + i * 320, end: 560 + i * 320, confidence: 0.9 }));
       return json({ text: heard, words, audio_duration_ms: 4000 });
@@ -33,7 +35,7 @@ function fakeServices({ heard = "New York has more dogs called Kevin than Fido",
     if (url === "https://cdn.test/v.mp4") return new Response("film");
     throw new Error(`Unexpected request: ${url}`);
   });
-  return calls;
+  return Object.assign(calls, { directions });
 }
 function setup() {
   const t = convexTest(schema, modules);
@@ -99,7 +101,7 @@ describe("taking the stand", () => {
     await expect(send({ topic: "dogs", a: "Fido", b: "fido" }, await recording())).rejects.toThrow("equal");
     await expect(send(TRUE_CLAIM, await recording(400_000))).rejects.toThrow("under ten seconds");
     await expect(send(TRUE_CLAIM, new ArrayBuffer(2000))).rejects.toThrow("won't work");
-    expect(calls).toEqual([]);
+    expect(calls).toHaveLength(0);
   });
 
   test("silence is explained, and can't be voted on", async () => {
@@ -143,36 +145,56 @@ describe("films and forgetting", () => {
     const output = await t.run((ctx) => ctx.storage.store(new Blob(["png"])));
     await t.mutation(internal.studio.addPortrait, { name: "doug-straight", output });
   }
-  test("only the speaker can ask for a film, once", async () => {
+  const filmsOrdered = (calls: string[]) => calls.filter((url) => url.endsWith("/models/hedra-avatar")).length;
+
+  test("every statement is filmed once, by itself", async () => {
     const calls = fakeServices();
     const t = setup();
     await withPortrait(t);
     const slug = await testify(t);
-    await expect(t.mutation(api.stand.makeFilm, { slug, token: BEN })).rejects.toThrow("Only the person");
-    expect((await see(t, slug, BEN)).canFilm).toBe(false);
-    expect((await see(t, slug, ANA)).canFilm).toBe(true);
-    await t.mutation(api.stand.makeFilm, { slug, token: ANA });
-    await t.mutation(api.stand.makeFilm, { slug, token: ANA });
-    expect((await see(t, slug, BEN)).film).toEqual({ status: "filming", url: null });
-    await settle(t);
-    expect((await see(t, slug, BEN)).film).toMatchObject({ status: "done", url: expect.any(String) });
-    expect(calls.filter((url) => url.endsWith("/models/hedra-avatar"))).toHaveLength(1);
+    expect((await see(t, slug, BEN)).film).toEqual({ status: "done", url: expect.any(String), readyAt: null });
+    expect(filmsOrdered(calls)).toBe(1);
   });
 
-  test("films stop when the players' budget is used up", async () => {
+  test("the film is directed by how it was said, and never by the truth", async () => {
+    const t = setup();
+    await withPortrait(t);
+    const smooth = fakeServices();
+    await testify(t, TRUE_CLAIM, ANA);
+    await testify(t, LIE, BEN);
+    expect(smooth.directions[0]).toContain("completely relaxed");
+    expect(smooth.directions[1]).toBe(smooth.directions[0]);
+    const shaky = fakeServices({ heard: "New York has um more dogs called uh Fido than um uh Kevin" });
+    await testify(t, LIE, ANA);
+    await testify(t, TRUE_CLAIM, BEN);
+    expect(shaky.directions[0]).toContain("panicking");
+    expect(shaky.directions[1]).toBe(shaky.directions[0]);
+    expect([...smooth.directions, ...shaky.directions].join(" ")).not.toMatch(/\b(lie|lying|liar|true|truth|honest)\b/i);
+  });
+
+  test("nobody is told what the film was directed to do", async () => {
+    fakeServices({ heard: "New York has um more dogs called uh Fido than um uh Kevin" });
+    const t = setup();
+    await withPortrait(t);
+    const slug = await testify(t, LIE);
+    expect(JSON.stringify(await see(t, slug, BEN))).not.toMatch(/panicking|isTrue|wobble|counts/);
+  });
+
+  test("films stop when the players' budget is used up, and the drawing takes over", async () => {
     const calls = fakeServices({ cost: PLAYER_LIMIT_USD * 0.6 });
     const t = setup();
     await withPortrait(t);
-    for (const token of [ANA, BEN]) {
-      const slug = await testify(t, TRUE_CLAIM, token);
-      await t.mutation(api.stand.makeFilm, { slug, token });
-      await settle(t);
-      expect((await see(t, slug, token)).film!.status).toBe(token === ANA ? "done" : "failed");
-    }
-    const last = await testify(t, TRUE_CLAIM, CAT);
-    vi.stubEnv("PLAYER_FILMS", "");
-    expect((await see(t, last, CAT)).canFilm).toBe(false);
-    expect(calls.filter((url) => url.endsWith("/models/hedra-avatar"))).toHaveLength(1);
+    expect((await see(t, await testify(t, TRUE_CLAIM, ANA), ANA)).film!.status).toBe("done");
+    expect((await see(t, await testify(t, TRUE_CLAIM, BEN), BEN)).film!.status).toBe("failed");
+    expect(filmsOrdered(calls)).toBe(1);
+  });
+
+  test("one browser only gets a few films a day", async () => {
+    const calls = fakeServices();
+    const t = setup();
+    await withPortrait(t);
+    for (const expected of ["done", "done", "done", undefined]) expect((await see(t, await testify(t), ANA)).film?.status).toBe(expected);
+    expect(filmsOrdered(calls)).toBe(3);
   });
 
   test("deleting removes the voice, the film and the votes, but remembers the cost", async () => {
@@ -181,8 +203,6 @@ describe("films and forgetting", () => {
     await withPortrait(t);
     const slug = await testify(t);
     await t.mutation(api.stand.judge, { slug, token: BEN, name: "Ben", believes: true });
-    await t.mutation(api.stand.makeFilm, { slug, token: ANA });
-    await settle(t);
     await expect(t.mutation(api.stand.remove, { slug, token: BEN })).rejects.toThrow("Only the person");
     await t.mutation(api.stand.remove, { slug, token: ANA });
     expect(await t.query(api.stand.view, { slug, token: ANA })).toBeNull();
@@ -192,14 +212,12 @@ describe("films and forgetting", () => {
     expect(left.takes.find((x) => x.kind === "player")).toMatchObject({ costUsd: 0.15 });
   });
 
-  test("players can't film until it's switched on", async () => {
+  test("nothing is filmed until it's switched on", async () => {
     const calls = fakeServices();
     vi.stubEnv("PLAYER_FILMS", "");
     const t = setup();
     await withPortrait(t);
-    const slug = await testify(t);
-    expect((await see(t, slug, ANA)).canFilm).toBe(false);
-    await expect(t.mutation(api.stand.makeFilm, { slug, token: ANA })).rejects.toThrow("isn't here yet");
+    expect((await see(t, await testify(t), ANA)).film).toBeNull();
     expect(calls.some((url) => url.includes("hedra"))).toBe(false);
   });
 

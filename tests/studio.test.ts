@@ -27,8 +27,9 @@ function fakeServices({ cost = 0.2, jobs = ["IN_PROGRESS", "COMPLETED"] }: { cos
     if (url.endsWith("/files")) return reply({ url: "https://files.test/1" });
     if (url.endsWith("/estimate")) return reply({ cost });
     if (url.includes("/models/")) return reply({ job_id: "job_1" });
+    if (url.endsWith("/status")) return reply({ status: jobs[Math.min(polls++, jobs.length - 1)], estimated_completion_at: "2026-12-27T10:00:00Z" });
     if (url.includes("/jobs/")) {
-      const status = jobs[Math.min(polls++, jobs.length - 1)];
+      const status = jobs[jobs.length - 1];
       return reply({ status, error: status === "FAILED" ? "no face found" : null, outputs: status === "COMPLETED" ? [{ status, url: "https://cdn.test/v.mp4" }] : [] });
     }
     if (url === "https://cdn.test/v.mp4") return new Response("video");
@@ -68,6 +69,16 @@ describe("the studio", () => {
     expect(sent()).toBe(1);
     expect(calls.find((c) => c.url.startsWith("https://cdn.test"))!.auth).toBeNull();
     await expect(t.action(internal.studio.film, { takeId: take._id })).rejects.toThrow("already done");
+  });
+
+  test("a screen test films any face, voice and direction, and still counts towards the limit", async () => {
+    const { sent } = fakeServices();
+    const t = await studio();
+    const audio = await t.run((ctx) => ctx.storage.store(new Blob(["wav"])));
+    await t.mutation(internal.studio.screenTest, { name: "doug-calm", portrait: "doug-straight", direction: "Relaxed.", audio, filmMs: 4000 });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await newest(t)).toMatchObject({ kind: "test", status: "done", costUsd: 0.2, readyAt: Date.parse("2026-12-27T10:00:00Z") });
+    expect(sent()).toBe(1);
   });
 
   test("only speaks unless it's told to film", async () => {

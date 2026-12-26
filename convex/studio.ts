@@ -7,14 +7,13 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
 import { CASTING, spokenLine } from "./content/cast";
-import { character } from "./schema";
 
 /** Hedra jobs are refused once their prices would add up to more than this. */
-export const SPEND_LIMIT_USD = 9;
+export const SPEND_LIMIT_USD = 19;
 /** The part of it that players' own films may use. */
-export const PLAYER_LIMIT_USD = 5;
-const CHECK_EVERY_MS = 10_000;
-const GIVE_UP_AFTER = 90;
+export const PLAYER_LIMIT_USD = 12;
+const CHECK_EVERY_MS = 5_000;
+const GIVE_UP_AFTER = 180;
 const SAMPLE_RATE = 24_000;
 const DEFAULT_MODEL = "hedra-avatar";
 
@@ -73,12 +72,14 @@ async function upload(blob: Blob, filename: string) {
   return { source: "url", url };
 }
 
+const when = (time?: string | null) => (time ? Date.parse(time) || undefined : undefined);
+
 /** Asks for the price, sets the money aside, then sends the job. A job is never sent twice. */
 async function submit(ctx: ActionCtx, takeId: Id<"takes">, model: string, input: Record<string, unknown>) {
   const { cost } = await hedra<{ cost: number }>(`/models/${model}/estimate`, json({ input }));
   await ctx.runMutation(internal.studio.reserve, { takeId, costUsd: cost });
-  const { job_id } = await hedra<{ job_id: string }>(`/models/${model}`, json({ input }));
-  await ctx.runMutation(internal.studio.save, { takeId, fields: { jobId: job_id } });
+  const job = await hedra<{ job_id: string; estimated_completion_at?: string | null }>(`/models/${model}`, json({ input }));
+  await ctx.runMutation(internal.studio.save, { takeId, fields: { jobId: job.job_id, sentAt: Date.now(), readyAt: when(job.estimated_completion_at) } });
   await ctx.scheduler.runAfter(CHECK_EVERY_MS, internal.studio.check, { takeId, tries: 1 });
 }
 
@@ -117,20 +118,21 @@ export const speakLine = internalAction({
   },
 });
 
-/** Films a take whose voice has already been approved. */
+/** Films a take whose voice is ready: Hedra makes the portrait say it, acting as directed. */
 export const film = internalAction({
   args: { takeId: v.id("takes") },
   handler: async (ctx, { takeId }) => {
     const take = await ctx.runQuery(internal.studio.take, { takeId });
     if (take.status !== "spoken") throw new ConvexError(`This take is already ${take.status}.`);
     await orFail(ctx, takeId, async () => {
-      const { character, portrait } = spokenLine(take.key);
+      const { portrait, direction } = take.portrait && take.direction ? { portrait: take.portrait, direction: take.direction } : houseLine(take.key);
+      const model = take.model ?? DEFAULT_MODEL;
       const image = await ctx.runQuery(internal.studio.portrait, { name: portrait });
       const [picture, voice] = await Promise.all([ctx.storage.get(image), ctx.storage.get(take.audio!)]);
       const [start_image, audio] = await Promise.all([upload(picture!, "portrait.png"), upload(voice!, "line.wav")]);
-      await submit(ctx, takeId, take.model!, {
-        prompt: CASTING[character].direction,
-        ...(take.model === DEFAULT_MODEL ? { aspect_ratio: "3:4", resolution: "540p" } : { aspect_ratio: "1:1" }),
+      await submit(ctx, takeId, model, {
+        prompt: direction,
+        ...(model === DEFAULT_MODEL ? { aspect_ratio: "3:4", resolution: "540p", ...(take.filmMs && { duration_ms: take.filmMs }) } : { aspect_ratio: "1:1", resolution: "720p" }),
         start_image,
         audio,
       });
@@ -138,32 +140,31 @@ export const film = internalAction({
   },
 });
 
-/** Puts a player's own voice into the suspect they chose. */
-export const filmPlayer = internalAction({
-  args: { takeId: v.id("takes"), character },
-  handler: async (ctx, { takeId, character }) => {
-    await orFail(ctx, takeId, async () => {
-      const take = await ctx.runQuery(internal.studio.take, { takeId });
-      const image = await ctx.runQuery(internal.studio.portrait, { name: `${character}-straight` });
-      const [picture, voice] = await Promise.all([ctx.storage.get(image), ctx.storage.get(take.audio!)]);
-      const [start_image, audio] = await Promise.all([upload(picture!, "portrait.png"), upload(voice!, "statement.wav")]);
-      await submit(ctx, takeId, DEFAULT_MODEL, {
-        prompt: CASTING[character].direction,
-        aspect_ratio: "3:4",
-        resolution: "540p",
-        start_image,
-        audio,
-      });
-    });
+function houseLine(key: string) {
+  const { character, portrait } = spokenLine(key);
+  return { portrait, direction: CASTING[character].direction };
+}
+
+/** Tries a face, a voice and a direction together, to look at before anything else is filmed. */
+export const screenTest = internalMutation({
+  args: { name: v.string(), portrait: v.string(), direction: v.string(), audio: v.id("_storage"), filmMs: v.optional(v.number()), model: v.optional(v.string()) },
+  handler: async (ctx, { name, ...test }) => {
+    const takeId = await ctx.db.insert("takes", { kind: "test", key: `test/${name}`, status: "spoken", ...test });
+    await ctx.scheduler.runAfter(0, internal.studio.film, { takeId });
+    return takeId;
   },
 });
 
-/** Draws a new portrait with an image model on Hedra. */
+/** Draws a new portrait with an image model on Hedra, starting from one we already have if told to. */
 export const paint = internalAction({
-  args: { name: v.string(), prompt: v.string(), model: v.optional(v.string()) },
-  handler: async (ctx, { name, prompt, model = "nano-banana-2.1" }) => {
+  args: { name: v.string(), prompt: v.string(), from: v.optional(v.string()), model: v.optional(v.string()) },
+  handler: async (ctx, { name, prompt, from, model = "nano-banana-2.1" }) => {
     const takeId = await ctx.runMutation(internal.studio.addPortrait, { name, model });
-    await orFail(ctx, takeId, () => submit(ctx, takeId, model, { prompt, aspect_ratio: "3:4", resolution: "1K" }));
+    await orFail(ctx, takeId, async () => {
+      const original = from ? await ctx.storage.get(await ctx.runQuery(internal.studio.portrait, { name: from })) : null;
+      const images = original ? { images: [await upload(original, "portrait.png")] } : {};
+      await submit(ctx, takeId, model, { prompt, aspect_ratio: "3:4", resolution: "1K", ...images });
+    });
   },
 });
 
@@ -172,23 +173,27 @@ export const check = internalAction({
   handler: async (ctx, { takeId, tries }) => {
     await orFail(ctx, takeId, async () => {
       const take = await ctx.runQuery(internal.studio.take, { takeId });
+      const now = await hedra<{ status: string; estimated_completion_at?: string | null }>(`/jobs/${take.jobId}/status`);
+      if (now.status !== "COMPLETED" && now.status !== "FAILED") {
+        if (tries >= GIVE_UP_AFTER) throw new Error(`Still not ready. Look at job ${take.jobId} before paying for another.`);
+        const readyAt = when(now.estimated_completion_at);
+        if (readyAt && readyAt !== take.readyAt) await ctx.runMutation(internal.studio.save, { takeId, fields: { readyAt } });
+        await ctx.scheduler.runAfter(CHECK_EVERY_MS, internal.studio.check, { takeId, tries: tries + 1 });
+        return;
+      }
       const job = await hedra<{ status: string; error?: unknown; outputs?: { status: string; url?: string; error?: unknown }[] }>(`/jobs/${take.jobId}`);
       const output = job.outputs?.[0];
       if (job.status === "FAILED" || output?.status === "FAILED") {
         throw new Error(`Hedra couldn't make it: ${JSON.stringify(job.error ?? output?.error).slice(0, 400)}`);
       }
-      if (job.status === "COMPLETED" && output?.url) {
-        // A signed link on another host: the key must not go with it.
-        const file = await fetch(output.url);
-        if (!file.ok) throw new Error(`Download failed: ${file.status}`);
-        // A player can delete their statement while it's being filmed.
-        if (take.kind === "player" && !take.audio) return;
-        const saved = await ctx.storage.store(await file.blob());
-        await ctx.runMutation(internal.studio.save, { takeId, fields: { status: "done", output: saved } });
-        return;
-      }
-      if (tries >= GIVE_UP_AFTER) throw new Error(`Still not ready. Look at job ${take.jobId} before paying for another.`);
-      await ctx.scheduler.runAfter(CHECK_EVERY_MS, internal.studio.check, { takeId, tries: tries + 1 });
+      if (!output?.url) throw new Error("Hedra finished without a file.");
+      // A signed link on another host: the key must not go with it.
+      const file = await fetch(output.url);
+      if (!file.ok) throw new Error(`Download failed: ${file.status}`);
+      // A player can delete their statement while it's being filmed.
+      if (take.kind === "player" && !take.audio) return;
+      const saved = await ctx.storage.store(await file.blob());
+      await ctx.runMutation(internal.studio.save, { takeId, fields: { status: "done", output: saved, doneAt: Date.now() } });
     });
   },
 });
@@ -227,6 +232,9 @@ export const save = internalMutation({
       audioMs: v.optional(v.number()),
       words: v.optional(wordTimes),
       jobId: v.optional(v.string()),
+      sentAt: v.optional(v.number()),
+      readyAt: v.optional(v.number()),
+      doneAt: v.optional(v.number()),
       output: v.optional(v.id("_storage")),
       error: v.optional(v.string()),
     }),
