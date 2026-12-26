@@ -9,11 +9,11 @@
 - **Convex deployment:** not deployed
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex
-- **Convex features:** schema, indexes, queries, mutations, internal mutations, scheduled functions, crons, realtime queries, registered component
+- **Convex features:** schema, indexes, queries, mutations, actions, internal functions, scheduled functions, crons, realtime queries, file storage, declared environment variables, registered component
 - **Auth:** none
 - **AI models:** none
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-25T10:28:53Z
+- **Last updated:** 2026-12-26T13:57:01Z
 
 ## Partner evidence
 
@@ -58,3 +58,16 @@ three cards fit without scrolling, each new part of a round starts with the susp
 view, and the next button stays on screen. Tested in phone-sized browser windows, not
 yet on a phone (`convex/content/rounds.ts`, `src/components/RoundScreen.tsx`,
 `src/styles.css`, `tests/rounds.test.ts`, `tests/e2e.mjs`).
+
+### 2026-12-26 - 8ac03ba
+Each suspect now gets a close-up while they talk or make excuses, with the evidence
+under the excuse. The game can play a recorded clip for each line, in time with the
+captions, and falls back to the drawn suspect if a clip can't load. Excuse clips are
+only sent after the vote. Built the studio that will make those clips: internal Convex
+actions ask AssemblyAI for the voice and word times, then Hedra for the video, and refuse
+any job that would take the total past a fixed spending limit. So far the studio has only
+run against stand-ins in tests, and playback was checked with pretend clips, so no
+partner is listed for it yet (`convex/studio.ts`, `convex/content/cast.ts`,
+`src/components/Interview.tsx`, `src/lib/clips.ts`, `src/lib/sound.ts`,
+`scripts/portraits.mjs`, `scripts/save-clips.mjs`, `tests/studio.test.ts`,
+`tests/clips.mjs`).
