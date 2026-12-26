@@ -4,9 +4,11 @@ import { v } from "convex/values";
 
 const app = defineApp({
   env: {
-    // Only the studio needs these (convex/studio.ts). The game runs without them.
+    // The stand and the studio need these. The warm-up game runs without them.
     ASSEMBLYAI_API_KEY: v.optional(v.string()),
     HEDRA_API_KEY: v.optional(v.string()),
+    // Players can only order films of themselves when this is "on".
+    PLAYER_FILMS: v.optional(v.string()),
   },
 });
 app.use(rateLimiter);

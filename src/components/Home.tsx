@@ -1,8 +1,8 @@
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import type { CharacterId } from "../../convex/content/rounds";
-import { getName, getToken, goToRoom, goToStand, messageFrom, saveName } from "../lib/session";
+import { getName, getToken, goToRoom, goToStand, goToStatement, messageFrom, saveName } from "../lib/session";
 import { Lineup } from "./Lineup";
 
 // A taste of the game. The answers aren't here: you have to play for those.
@@ -15,6 +15,7 @@ const BEAT_MS = 4600;
 
 export function Home() {
   const createRoom = useMutation(api.game.createRoom);
+  const example = useQuery(api.stand.example, {});
   const [tick, setTick] = useState(0);
   const [form, setForm] = useState<"none" | "host" | "join">("none");
   const [name, setName] = useState(getName);
@@ -58,7 +59,7 @@ export function Home() {
         <h1>Straight Face</h1>
         <p className="hook">Lie to your friends in your own voice, with a raccoon’s face.</p>
         <p>
-          Swear to something about New York, true or not. A lie detector marks every “um”, your friends vote, and the
+          Swear to something about New York, true or not. A joke lie detector marks every “um”, your friends vote, and the
           city’s own records expose you.
         </p>
         <div className="actions">
@@ -86,7 +87,9 @@ export function Home() {
           </form>
         )}
         <p className="error" role="alert">{error}</p>
-        <p className="small">Free, no sign-up.</p>
+        <p className="small">
+          Free, no sign-up. {example && <button className="link" onClick={() => goToStatement(example)}>Hear somebody else’s first</button>}
+        </p>
       </section>
     </main>
   );

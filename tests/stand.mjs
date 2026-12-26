@@ -89,6 +89,11 @@ check((await ana.locator(".jury li").count()) === 3, "three animals judge the sp
 console.log("     heard:", (await ana.locator(".transcript").innerText()).trim());
 console.log("     marks:", await ana.locator(".polygraph").getAttribute("aria-label"));
 
+// lie.wav really contains an "um", an "uh" and two long silences, so all four must be found.
+const marks = (await ana.locator(".polygraph").getAttribute("aria-label")).split(": ")[1]?.split(", ") ?? [];
+check(marks.filter((m) => /^(u+m+|u+h+|e+r+m*)$/.test(m)).length === 2, `both fillers are caught (${marks.join(", ")})`);
+check(marks.filter((m) => / s$/.test(m)).length >= 2, "both long pauses are caught");
+
 const link = ana.url();
 const ben = await device("Ben", { width: 1180, height: 800 }, false);
 let leaked = false;

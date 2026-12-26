@@ -136,6 +136,8 @@ export const listen = internalAction({
         method: "POST",
         headers: { Authorization: env.ASSEMBLYAI_API_KEY, "X-AAI-Model": "universal-3-6-pro" },
         body: form,
+        // Better to say it failed than to leave the player waiting.
+        signal: AbortSignal.timeout(25_000),
       });
       if (!response.ok) throw new Error(`AssemblyAI ${response.status}: ${(await response.text()).slice(0, 300)}`);
       const heard = (await response.json()) as { words?: { text: string; start: number; end: number }[]; audio_duration_ms: number };
@@ -236,6 +238,7 @@ export const makeFilm = mutation({
     const statement = await bySlug(ctx, slug);
     if (!statement || statement.token !== token) fail("Only the person on the stand can do that.");
     if (statement.status !== "ready" || statement.film) return null;
+    if (env.PLAYER_FILMS !== "on") fail("The film crew isn't here yet.");
     const mine = await limits.limit(ctx, "filmPerBrowser", { key: token });
     const all = mine.ok ? await limits.limit(ctx, "film") : mine;
     if (!all.ok) fail("The film crew has gone home for today.");
@@ -256,7 +259,7 @@ export const view = query({
     const myVerdict = verdicts.find((x) => x.token === token)?.believes ?? null;
     const film = statement.film ? await ctx.db.get("takes", statement.film) : null;
     const open = isMine || myVerdict !== null;
-    const canFilm = isMine && !statement.typed && !film && Boolean(env.HEDRA_API_KEY) && (await spentOnFilms(ctx)) < PLAYER_LIMIT_USD - FILM_COST_USD;
+    const canFilm = isMine && !statement.typed && !film && env.PLAYER_FILMS === "on" && Boolean(env.HEDRA_API_KEY) && (await spentOnFilms(ctx)) < PLAYER_LIMIT_USD - FILM_COST_USD;
     const record = open ? await ctx.db.query("record").first() : null;
     return {
       name: statement.name,
@@ -320,6 +323,27 @@ export const remove = mutation({
   },
 });
 
+/** Keeps one statement for good, such as the example on the home page. Run by hand, with its speaker's consent. */
+export const keep = internalMutation({
+  args: { slug: v.string(), keep: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { slug, keep }) => {
+    const statement = (await bySlug(ctx, slug)) ?? fail("There is no such statement.");
+    await ctx.db.patch("statements", statement._id, { kept: keep || undefined });
+    return null;
+  },
+});
+
+/** A statement anyone can judge, for people who arrive alone. */
+export const example = query({
+  args: {},
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx) => {
+    const kept = await ctx.db.query("statements").withIndex("by_kept", (q) => q.eq("kept", true)).order("desc").first();
+    return kept?.status === "ready" ? kept.slug : null;
+  },
+});
+
 /** Voices are only kept for three days. */
 export const sweep = internalMutation({
   args: {},
@@ -327,7 +351,7 @@ export const sweep = internalMutation({
   handler: async (ctx) => {
     const old = await ctx.db
       .query("statements")
-      .withIndex("by_creation_time", (q) => q.lt("_creationTime", Date.now() - KEEP_MS))
+      .withIndex("by_kept", (q) => q.eq("kept", undefined).lt("_creationTime", Date.now() - KEEP_MS))
       .take(20);
     for (const statement of old) await erase(ctx, statement);
     return null;

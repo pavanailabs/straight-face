@@ -77,6 +77,8 @@ export default defineSchema({
     counts: v.array(v.number()),
     /** Set when the suspect says it for a player without a microphone. */
     typed: v.boolean(),
+    /** Never deleted by the three-day clean-up. */
+    kept: v.optional(v.boolean()),
     status: v.union(v.literal("listening"), v.literal("ready"), v.literal("failed")),
     problem: v.optional(v.string()),
     audio: v.optional(v.id("_storage")),
@@ -88,6 +90,7 @@ export default defineSchema({
     film: v.optional(v.id("takes")),
   })
     .index("by_slug", ["slug"])
+    .index("by_kept", ["kept"])
     .index("by_room", ["roomCode"]),
 
   verdicts: defineTable({

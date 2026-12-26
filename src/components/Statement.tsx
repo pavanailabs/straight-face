@@ -214,14 +214,14 @@ function Evidence({ view, answer, reading, slug, token, exposed }: { view: View;
           )}
           {!typed && (
             <section className="detector">
-              <h2>The lie detector says {detectorSaysLie ? "lie" : "truth"}</h2>
+              <h2>The joke lie detector says {detectorSaysLie ? "lie" : "truth"}</h2>
               <p className="gauge" role="meter" aria-valuenow={reading.wobble} aria-valuemin={0} aria-valuemax={100} aria-label="Wobble"><i style={{ width: `${reading.wobble}%` }} /></p>
               <p>
                 Wobble: {reading.wobble} out of 100, and {detectorSaysLie !== answer.isTrue ? "it was right" : "it was wrong"}.{" "}
-                {answer.record && answer.record.detector >= 10 && answer.record.people >= 10
-                  ? `So far it’s right ${Math.round((answer.record.detectorRight / answer.record.detector) * 100)}% of the time. People manage ${Math.round((answer.record.peopleRight / answer.record.people) * 100)}%.`
-                  : "It really measures your pauses, “um”s and restarts. Whether that means anything is another matter."}
-              </p>
+                It’s a joke: the pauses, “um”s and restarts are really measured, but they don’t prove anything.
+            {answer.record && answer.record.detector >= 10 && answer.record.people >= 10 &&
+              ` So far it’s right ${Math.round((answer.record.detectorRight / answer.record.detector) * 100)}% of the time. People manage ${Math.round((answer.record.peopleRight / answer.record.people) * 100)}%.`}
+          </p>
             </section>
           )}
           {!isMine && <button className="button primary big" onClick={() => goToStand(view.roomCode ?? undefined)}>Your turn on the stand</button>}

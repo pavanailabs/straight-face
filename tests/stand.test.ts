@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv("ASSEMBLYAI_API_KEY", "aai-secret");
   vi.stubEnv("HEDRA_API_KEY", "hedra-secret");
+  vi.stubEnv("PLAYER_FILMS", "on");
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -169,7 +170,7 @@ describe("films and forgetting", () => {
       expect((await see(t, slug, token)).film!.status).toBe(token === ANA ? "done" : "failed");
     }
     const last = await testify(t, TRUE_CLAIM, CAT);
-    vi.stubEnv("HEDRA_API_KEY", "");
+    vi.stubEnv("PLAYER_FILMS", "");
     expect((await see(t, last, CAT)).canFilm).toBe(false);
     expect(calls.filter((url) => url.endsWith("/models/hedra-avatar"))).toHaveLength(1);
   });
@@ -189,6 +190,28 @@ describe("films and forgetting", () => {
     expect(left.files).toHaveLength(1);
     expect(left.verdicts).toHaveLength(0);
     expect(left.takes.find((x) => x.kind === "player")).toMatchObject({ costUsd: 0.15 });
+  });
+
+  test("players can't film until it's switched on", async () => {
+    const calls = fakeServices();
+    vi.stubEnv("PLAYER_FILMS", "");
+    const t = setup();
+    await withPortrait(t);
+    const slug = await testify(t);
+    expect((await see(t, slug, ANA)).canFilm).toBe(false);
+    await expect(t.mutation(api.stand.makeFilm, { slug, token: ANA })).rejects.toThrow("isn't here yet");
+    expect(calls.some((url) => url.includes("hedra"))).toBe(false);
+  });
+
+  test("a kept example outlives the clean-up and is offered to visitors", async () => {
+    fakeServices();
+    const t = setup();
+    expect(await t.query(api.stand.example, {})).toBeNull();
+    const slug = await testify(t);
+    await t.mutation(internal.stand.keep, { slug, keep: true });
+    vi.advanceTimersByTime(10 * 24 * 60 * 60 * 1000);
+    await t.mutation(internal.stand.sweep, {});
+    expect(await t.query(api.stand.example, {})).toBe(slug);
   });
 
   test("recordings are deleted after three days", async () => {

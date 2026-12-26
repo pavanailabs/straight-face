@@ -216,7 +216,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
               No microphone? <button className="link" onClick={() => void send()}>Let {who} read it out</button> or <button className="link" onClick={back}>change the claim</button>.
             </p>
           )}
-          <p className="small">Your recording goes to AssemblyAI to be written down. Anyone with your link can hear it. It’s deleted after three days, or whenever you say so.</p>
+          <p className="small">Your recording goes to AssemblyAI to be written down. Anyone with your link can hear it. Our copy is deleted after three days, or whenever you say so.</p>
         </div>
       </section>
     </main>
