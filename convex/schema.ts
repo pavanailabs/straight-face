@@ -77,6 +77,8 @@ export default defineSchema({
     counts: v.array(v.number()),
     /** Set when the suspect says it for a player without a microphone. */
     typed: v.boolean(),
+    /** Made through the judges' link, which has films set aside for it. */
+    reserved: v.optional(v.boolean()),
     /** Never deleted by the three-day clean-up. */
     kept: v.optional(v.boolean()),
     status: v.union(v.literal("listening"), v.literal("ready"), v.literal("failed")),
@@ -132,6 +134,8 @@ export default defineSchema({
     words: v.optional(v.array(v.object({ word: v.string(), start: v.number(), end: v.number() }))),
     /** Hedra's price for the job, saved before it's sent. */
     costUsd: v.optional(v.number()),
+    /** Paid for with the money set aside for judges. */
+    reserved: v.optional(v.boolean()),
     jobId: v.optional(v.string()),
     /** When Hedra started, when it expects to finish, and when it did. */
     sentAt: v.optional(v.number()),

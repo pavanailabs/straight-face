@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import type { CharacterId } from "../../convex/content/rounds";
 import type { Clip } from "../../shared/clip";
-import { getName, getToken, goToRoom, goToStand, goToStatement, messageFrom, saveName } from "../lib/session";
+import { getName, getToken, goToRoom, goToStand, goToStatement, isJudge, messageFrom, saveName } from "../lib/session";
 import { Booth } from "./Booth";
 import { CAST } from "../lib/cast";
 import { Puppet } from "./Puppet";
@@ -22,7 +22,7 @@ const BEAT_MS = 4600;
 export function Home() {
   const createRoom = useMutation(api.game.createRoom);
   const example = useQuery(api.stand.example, {});
-  const front = useQuery(api.stand.front, {});
+  const front = useQuery(api.stand.front, { reserved: isJudge() });
   const [tick, setTick] = useState(0);
   const [form, setForm] = useState<"none" | "host" | "join">("none");
   const [name, setName] = useState(getName);
@@ -97,6 +97,7 @@ export function Home() {
         <p className="error" role="alert">{error}</p>
         <p className="small">
           Free, no sign-up. {example && <button className="link" onClick={() => goToStatement(example)}>Watch an example first</button>}
+          {isJudge() && " You came through the judges’ link, so films are set aside for you."}
         </p>
       </section>
     </main>

@@ -53,7 +53,7 @@ npx convex env set PLAYER_FILMS on        # films cost money, so they're off unt
 ```
 
 A film costs about 2.6 cents a second. The server stops ordering them at a fixed total, and
-at 15 a day. Without a film, a photograph of the puppet speaks instead.
+at 5 a day. Part of the total is set aside for judges, whose link ends in `#/judges`. Without a film, a photograph of the puppet speaks instead.
 
 `npm test` runs the rules and server tests, and `npm run check:rounds` runs every claim's
 query against the data.

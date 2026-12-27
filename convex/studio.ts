@@ -12,6 +12,8 @@ import { CASTING, spokenLine } from "./content/cast";
 export const SPEND_LIMIT_USD = 19;
 /** The part of it that players' own films may use. */
 export const PLAYER_LIMIT_USD = 10.5;
+/** How much of that is kept for people who come through the judges' link. */
+export const SET_ASIDE_USD = 5.5;
 const CHECK_EVERY_MS = 5_000;
 /** The quickest films take about fifteen seconds, so there's no point asking sooner. */
 const FIRST_CHECK_MS = 12_000;
@@ -126,6 +128,17 @@ export const speakLine = internalAction({
       await ctx.runMutation(internal.studio.save, { takeId, fields: { status: "spoken", audio, audioMs: ms, words } });
       if (film) await ctx.scheduler.runAfter(0, internal.studio.film, { takeId });
     });
+  },
+});
+
+/** Reads any line out in one of the game's voices, for the trailer. Nothing is kept or filmed. */
+export const say = internalAction({
+  args: { text: v.string(), voice: v.string() },
+  handler: async (_ctx, { text, voice }) => {
+    const { wav, words, ms } = await speak(text, voice);
+    let bytes = "";
+    for (const byte of new Uint8Array(await wav.arrayBuffer())) bytes += String.fromCharCode(byte);
+    return { wav: btoa(bytes), words, ms };
   },
 });
 
@@ -247,7 +260,9 @@ export const reserve = internalMutation({
     const all = await ctx.db.query("takes").take(1000);
     const spent = all.reduce((sum, t) => sum + (t.costUsd ?? 0), 0);
     const onPlayers = all.reduce((sum, t) => sum + (t.kind === "player" ? (t.costUsd ?? 0) : 0), 0);
-    if (take.kind === "player" && onPlayers + costUsd > PLAYER_LIMIT_USD) throw new ConvexError("The film budget is used up.");
+    const onPublic = all.reduce((sum, t) => sum + (t.kind === "player" && !t.reserved ? (t.costUsd ?? 0) : 0), 0);
+    const overPublic = !take.reserved && onPublic + costUsd > PLAYER_LIMIT_USD - SET_ASIDE_USD;
+    if (take.kind === "player" && (overPublic || onPlayers + costUsd > PLAYER_LIMIT_USD)) throw new ConvexError("The film budget is used up.");
     if (spent + costUsd > SPEND_LIMIT_USD) {
       throw new ConvexError(`Over the limit: $${spent.toFixed(2)} used, this needs $${costUsd.toFixed(2)}, the limit is $${SPEND_LIMIT_USD}.`);
     }

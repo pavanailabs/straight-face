@@ -28,6 +28,14 @@ export function getToken(): string {
 export const getName = () => read("sf-name") ?? "";
 export const saveName = (name: string) => write("sf-name", name.trim());
 
+// The link given to judges ends in #/judges. It's remembered, because films are set aside for them.
+const noticeJudge = () => location.hash === "#/judges" && write("sf-judge", "yes");
+if (typeof location !== "undefined") {
+  noticeJudge();
+  addEventListener("hashchange", noticeJudge);
+}
+export const isJudge = () => read("sf-judge") === "yes";
+
 export type Route = { page: "home" } | { page: "room"; code: string } | { page: "stand"; roomCode?: string } | { page: "statement"; slug: string };
 
 /** Links look like #/BKTR, #/stand or #/s/abc, because GitHub Pages can't route real paths. */

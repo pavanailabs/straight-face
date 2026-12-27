@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { CharacterId } from "../../convex/content/rounds";
 import { TOPICS, sentenceFor, sqlFor, type StandClaim, type TopicId } from "../../shared/claims";
 import { record, type Recorder } from "../lib/recorder";
-import { getName, getToken, goHome, goToRoom, goToStatement, messageFrom, saveName } from "../lib/session";
+import { getName, getToken, goHome, goToRoom, goToStatement, isJudge, messageFrom, saveName } from "../lib/session";
 import { LEVEL_MS, decode, usePlayback, type Voice } from "../lib/sound";
 import { runHere, type LocalRun } from "../lib/sql";
 import { Booth } from "./Booth";
@@ -140,7 +140,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
   const recorder = useRef<Recorder | null>(null);
   const playback = usePlayback(take?.voice ?? null);
   const who = CAST[character].name;
-  const filming = useQuery(api.stand.front, {})?.filming ?? false;
+  const filming = useQuery(api.stand.front, { reserved: isJudge() })?.filming ?? false;
 
   async function finish() {
     const current = recorder.current;
@@ -185,7 +185,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
     setState("sending");
     setProblem("");
     try {
-      goToStatement(await testify({ token: getToken(), name, character, claim, audio: wav, roomCode }));
+      goToStatement(await testify({ token: getToken(), name, character, claim, audio: wav, roomCode, reserved: isJudge() }));
     } catch (e) {
       setProblem(messageFrom(e));
       setState(wav ? "recorded" : "waiting");

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import { puppet } from "../convex/content/cast";
 import schema from "../convex/schema";
-import { PLAYER_LIMIT_USD, toWav } from "../convex/studio";
+import { PLAYER_LIMIT_USD, SET_ASIDE_USD, toWav } from "../convex/studio";
 
 const modules = import.meta.glob("../convex/**/*.ts");
 // Shrinking a film needs a real one. Without the tool, the server keeps the film as it is.
@@ -48,8 +48,8 @@ function setup() {
 type T = ReturnType<typeof setup>;
 const recording = async (bytes = 3200) => await toWav(new Uint8Array(bytes)).arrayBuffer();
 const settle = (t: T) => t.finishAllScheduledFunctions(vi.runAllTimers);
-async function testify(t: T, claim: typeof TRUE_CLAIM | typeof LIE = TRUE_CLAIM, token = ANA) {
-  const slug = await t.action(api.stand.testify, { token, name: "Ana", character: "doug", claim, audio: await recording() });
+async function testify(t: T, claim: typeof TRUE_CLAIM | typeof LIE = TRUE_CLAIM, token = ANA, reserved = false) {
+  const slug = await t.action(api.stand.testify, { token, name: "Ana", character: "doug", claim, audio: await recording(), reserved });
   await settle(t);
   return slug;
 }
@@ -198,12 +198,26 @@ describe("films and forgetting", () => {
   });
 
   test("films stop when the players' budget is used up, and the drawing takes over", async () => {
-    const calls = fakeServices({ cost: PLAYER_LIMIT_USD * 0.6 });
+    const calls = fakeServices({ cost: (PLAYER_LIMIT_USD - SET_ASIDE_USD) * 0.6 });
     const t = setup();
     await withPortrait(t);
     expect((await see(t, await testify(t, TRUE_CLAIM, ANA), ANA)).film!.status).toBe("done");
     expect((await see(t, await testify(t, TRUE_CLAIM, BEN), BEN)).film!.status).toBe("failed");
     expect(filmsOrdered(calls)).toBe(1);
+  });
+
+  test("judges still get films once everyone else has used theirs", async () => {
+    const calls = fakeServices({ cost: (PLAYER_LIMIT_USD - SET_ASIDE_USD) * 0.96 });
+    const t = setup();
+    await withPortrait(t);
+    expect((await see(t, await testify(t, TRUE_CLAIM, ANA), ANA)).film!.status).toBe("done");
+    expect((await see(t, await testify(t, TRUE_CLAIM, BEN), BEN)).film).toBeNull();
+    expect((await t.query(api.stand.front, {})).filming).toBe(false);
+    expect((await t.query(api.stand.front, { reserved: true })).filming).toBe(true);
+    expect((await see(t, await testify(t, TRUE_CLAIM, BEN, true), BEN)).film!.status).toBe("done");
+    expect(filmsOrdered(calls)).toBe(2);
+    // The two together never pass the players' total.
+    expect((await see(t, await testify(t, TRUE_CLAIM, ANA, true), ANA)).film?.status).not.toBe("done");
   });
 
   test("one browser only gets a few films a day", async () => {
@@ -219,9 +233,10 @@ describe("films and forgetting", () => {
     const t = setup();
     await withPortrait(t);
     expect((await t.query(api.stand.front, {})).filming).toBe(true);
-    for (let i = 0; i < 16; i++) await testify(t, TRUE_CLAIM, `player-number-${i}-token`);
-    expect(filmsOrdered(calls)).toBe(15);
+    for (let i = 0; i < 6; i++) await testify(t, TRUE_CLAIM, `player-number-${i}-token`);
+    expect(filmsOrdered(calls)).toBe(5);
     expect((await t.query(api.stand.front, {})).filming).toBe(false);
+    expect((await t.query(api.stand.front, { reserved: true })).filming).toBe(true);
   });
 
   test("deleting removes the voice, the film and the votes, but remembers the cost", async () => {

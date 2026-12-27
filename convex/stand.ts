@@ -12,7 +12,7 @@ import { CLIPS } from "./content/clips";
 import { countOf } from "./content/records";
 import { limits } from "./limits";
 import { character } from "./schema";
-import { PLAYER_LIMIT_USD, speak } from "./studio";
+import { PLAYER_LIMIT_USD, SET_ASIDE_USD, speak } from "./studio";
 
 /** Ten seconds of 16 kHz mono sound, and a little room for the header. */
 const MAX_BYTES = 340_000;
@@ -42,12 +42,18 @@ const USUAL_FILM_MS = 40_000;
 const FILM_COST_USD = 0.25;
 async function spentOnFilms(ctx: QueryCtx) {
   const films = await ctx.db.query("takes").withIndex("by_key", (q) => q.gte("key", "player/").lt("key", "player0")).take(500);
-  return films.reduce((sum, film) => sum + (film.costUsd ?? 0), 0);
+  const total = (some: Doc<"takes">[]) => some.reduce((sum, film) => sum + (film.costUsd ?? 0), 0);
+  return { all: total(films), byPublic: total(films.filter((film) => !film.reserved)) };
 }
 
 /** Whether a statement made now would be filmed, so nobody is promised a film they won't get. */
-const isFilming = async (ctx: QueryCtx) => (await canAfford(ctx)) && (await limits.check(ctx, "film")).ok;
-const canAfford = async (ctx: QueryCtx) => env.PLAYER_FILMS === "on" && Boolean(env.HEDRA_API_KEY) && (await spentOnFilms(ctx)) <= PLAYER_LIMIT_USD - FILM_COST_USD;
+const isFilming = async (ctx: QueryCtx, reserved: boolean) => (await canAfford(ctx, reserved)) && (await limits.check(ctx, dailyLimit(reserved))).ok;
+const dailyLimit = (reserved: boolean) => (reserved ? "filmForJudges" : "film");
+async function canAfford(ctx: QueryCtx, reserved: boolean) {
+  if (env.PLAYER_FILMS !== "on" || !env.HEDRA_API_KEY) return false;
+  const { all, byPublic } = await spentOnFilms(ctx);
+  return all + FILM_COST_USD <= PLAYER_LIMIT_USD && (reserved || byPublic + FILM_COST_USD <= PLAYER_LIMIT_USD - SET_ASIDE_USD);
+}
 
 async function allow(ctx: MutationCtx, token: string) {
   checkToken(token);
@@ -62,6 +68,7 @@ const details = {
   character,
   claim: v.object({ topic, a: v.string(), b: v.string() }),
   roomCode: v.optional(v.string()),
+  reserved: v.optional(v.boolean()),
 };
 
 const isWav = (audio: ArrayBuffer) => {
@@ -89,7 +96,7 @@ export const testify = action({
 
 export const swearIn = internalMutation({
   args: { ...details, typed: v.boolean() },
-  handler: async (ctx, { token, name, character, claim, roomCode, typed }) => {
+  handler: async (ctx, { token, name, character, claim, roomCode, reserved, typed }) => {
     const a = claim.a.trim();
     const b = claim.b.trim();
     const [countA, countB] = [countOf(claim.topic, a), countOf(claim.topic, b)];
@@ -107,6 +114,7 @@ export const swearIn = internalMutation({
       isTrue: countA > countB,
       counts: [countA, countB],
       typed,
+      reserved: reserved || undefined,
       status: "listening",
       roomCode: room?.code,
     });
@@ -245,13 +253,15 @@ export const judge = mutation({
  * said and never by the truth. Without a film, the drawing speaks instead.
  */
 async function startFilm(ctx: MutationCtx, statement: Doc<"statements">, audio: Id<"_storage">, words: HeardWord[], audioMs: number) {
-  if (!(await canAfford(ctx))) return undefined;
+  const reserved = statement.reserved ?? false;
+  if (!(await canAfford(ctx, reserved))) return undefined;
   const mine = await limits.limit(ctx, "filmPerBrowser", { key: statement.token });
-  const all = mine.ok ? await limits.limit(ctx, "film") : mine;
+  const all = mine.ok ? await limits.limit(ctx, dailyLimit(reserved)) : mine;
   if (!all.ok) return undefined;
   const reading = readTells(words, [statement.claim.a, statement.claim.b]);
   const takeId = await ctx.db.insert("takes", {
     kind: "player",
+    reserved: statement.reserved,
     key: `player/${statement._id}`,
     status: "spoken",
     portrait: puppet(statement.character, nerveOf(reading.wobble) === "calm" ? "calm" : "cracking"),
@@ -365,13 +375,13 @@ const FRONT_PAGE_LINE = "dog-names/doug/line";
 
 /** What the front page needs: a film to open with, and whether new statements are being filmed. */
 export const front = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { reserved: v.optional(v.boolean()) },
+  handler: async (ctx, { reserved = false }) => {
     const { character, text } = spokenLine(FRONT_PAGE_LINE);
     const clip = CLIPS[FRONT_PAGE_LINE];
     return {
       film: clip?.film ? { character, line: text, clip } : null,
-      filming: await isFilming(ctx),
+      filming: await isFilming(ctx, reserved),
     };
   },
 });
