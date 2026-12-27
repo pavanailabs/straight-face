@@ -286,3 +286,23 @@ describe("films and forgetting", () => {
     expect(await t.query(api.stand.view, { slug, token: ANA })).toBeNull();
   });
 });
+
+describe("the um test", () => {
+  const wav = async () => btoa(String.fromCharCode(...new Uint8Array(await recording())));
+
+  test("a recording gets the puppet a player's would, and nothing is filmed or kept", async () => {
+    const calls = fakeServices({ heard: "New York has more dogs called Kevin than Fido" });
+    const t = setup();
+    expect(await t.action(internal.measure.hear, { wav: await wav(), a: "Kevin", b: "Fido" })).toMatchObject({ puppet: "calm", tells: [] });
+    fakeServices({ heard: "New York has um more dogs called Kevin than Fido" });
+    expect(await t.action(internal.measure.hear, { wav: await wav(), a: "Kevin", b: "Fido" })).toMatchObject({ puppet: "cracking", tells: ["filler"] });
+    expect([...calls]).toEqual(["https://sync.assemblyai.com/v1/transcribe"]);
+    expect(await t.run(async (ctx) => [...(await ctx.db.query("statements").take(1)), ...(await ctx.db.query("takes").take(1))])).toEqual([]);
+  });
+
+  test("a recording longer than a player's is refused", async () => {
+    fakeServices();
+    const long = btoa("\0".repeat(340_001));
+    await expect(setup().action(internal.measure.hear, { wav: long, a: "Kevin", b: "Fido" })).rejects.toThrow("Longer");
+  });
+});

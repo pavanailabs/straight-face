@@ -7,6 +7,8 @@ import { LYING_FROM, type Reading } from "./tells";
 export type Nerve = "calm" | "uneasy" | "cracking";
 /** A single "um", or a pause you can hear, is already enough to stop being calm. */
 export const nerveOf = (wobble: number): Nerve => (wobble >= LYING_FROM ? "cracking" : wobble >= 25 ? "uneasy" : "calm");
+/** The puppet a film starts from. There are two to choose from: calm, and anything but. */
+export const startingFace = (wobble: number): "calm" | "cracking" => (nerveOf(wobble) === "calm" ? "calm" : "cracking");
 
 const PERFORMANCE: Record<Nerve, string> = {
   calm: "Performance: completely relaxed and sure of itself. Steady eye contact, slow blinks, still shoulders, a small smug smile between phrases.",

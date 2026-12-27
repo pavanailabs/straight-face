@@ -1,7 +1,7 @@
 // "Take the stand": a player says a claim out loud, true or not, and friends with the link
 // vote on it. AssemblyAI writes down exactly how it was said, hesitations included.
 import { ConvexError, v } from "convex/values";
-import { directionFor, nerveOf } from "../shared/acting";
+import { directionFor, startingFace } from "../shared/acting";
 import { sentenceFor } from "../shared/claims";
 import { LYING_FROM, readTells, type HeardWord } from "../shared/tells";
 import { internal } from "./_generated/api";
@@ -15,7 +15,7 @@ import { character } from "./schema";
 import { PLAYER_LIMIT_USD, SET_ASIDE_USD, speak } from "./studio";
 
 /** Ten seconds of 16 kHz mono sound, and a little room for the header. */
-const MAX_BYTES = 340_000;
+export const MAX_BYTES = 340_000;
 const MAX_VERDICTS = 200;
 const SLUG_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
 const KEEP_MS = 3 * 24 * 60 * 60 * 1000;
@@ -131,6 +131,30 @@ export const attach = internalMutation({
   },
 });
 
+/** Asks AssemblyAI for every word of a recording with its time. The two names help it spell them. */
+export async function transcribe(sound: ArrayBuffer, names: string[]) {
+  if (!env.ASSEMBLYAI_API_KEY) throw new Error("ASSEMBLYAI_API_KEY is not set");
+  const form = new FormData();
+  const config = {
+    timestamps: true,
+    // The hesitations are the whole point.
+    prompt: "Transcribe word for word. Keep every um, uh, er, stutter, repeated word and false start exactly as spoken.",
+    keyterms_prompt: names,
+  };
+  form.append("config", new Blob([JSON.stringify(config)], { type: "application/json" }));
+  form.append("audio", new Blob([sound], { type: "audio/wav" }), "statement.wav");
+  const response = await fetch("https://sync.assemblyai.com/v1/transcribe", {
+    method: "POST",
+    headers: { Authorization: env.ASSEMBLYAI_API_KEY, "X-AAI-Model": "universal-3-6-pro" },
+    body: form,
+    // Better to say it failed than to leave the player waiting.
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!response.ok) throw new Error(`AssemblyAI ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  const heard = (await response.json()) as { words?: { text: string; start: number; end: number }[]; audio_duration_ms: number };
+  return { words: (heard.words ?? []).map(({ text, start, end }) => ({ text, start, end })), audioMs: heard.audio_duration_ms };
+}
+
 /** Sends the recording to AssemblyAI and saves every word with its time. */
 export const listen = internalAction({
   args: { statementId: v.id("statements") },
@@ -138,31 +162,12 @@ export const listen = internalAction({
     try {
       const statement = await ctx.runQuery(internal.stand.get, { statementId });
       const sound = await ctx.storage.get(statement.audio!);
-      if (!env.ASSEMBLYAI_API_KEY) throw new Error("ASSEMBLYAI_API_KEY is not set");
-      const form = new FormData();
-      const config = {
-        timestamps: true,
-        // The hesitations are the whole point.
-        prompt: "Transcribe word for word. Keep every um, uh, er, stutter, repeated word and false start exactly as spoken.",
-        keyterms_prompt: [statement.claim.a, statement.claim.b],
-      };
-      form.append("config", new Blob([JSON.stringify(config)], { type: "application/json" }));
-      form.append("audio", new Blob([await sound!.arrayBuffer()], { type: "audio/wav" }), "statement.wav");
-      const response = await fetch("https://sync.assemblyai.com/v1/transcribe", {
-        method: "POST",
-        headers: { Authorization: env.ASSEMBLYAI_API_KEY, "X-AAI-Model": "universal-3-6-pro" },
-        body: form,
-        // Better to say it failed than to leave the player waiting.
-        signal: AbortSignal.timeout(25_000),
-      });
-      if (!response.ok) throw new Error(`AssemblyAI ${response.status}: ${(await response.text()).slice(0, 300)}`);
-      const heard = (await response.json()) as { words?: { text: string; start: number; end: number }[]; audio_duration_ms: number };
-      const words = (heard.words ?? []).map(({ text, start, end }) => ({ text, start, end }));
+      const { words, audioMs } = await transcribe(await sound!.arrayBuffer(), [statement.claim.a, statement.claim.b]);
       if (words.length < 3) {
         await ctx.runMutation(internal.stand.finish, { statementId, problem: "We couldn't hear a full sentence. Get closer to the microphone and try again." });
         return;
       }
-      await ctx.runMutation(internal.stand.finish, { statementId, words, audioMs: heard.audio_duration_ms });
+      await ctx.runMutation(internal.stand.finish, { statementId, words, audioMs });
     } catch (e) {
       console.error((e as Error).message);
       await ctx.runMutation(internal.stand.finish, { statementId, problem: "The court stenographer is away. Try again in a minute." });
@@ -264,7 +269,7 @@ async function startFilm(ctx: MutationCtx, statement: Doc<"statements">, audio: 
     reserved: statement.reserved,
     key: `player/${statement._id}`,
     status: "spoken",
-    portrait: puppet(statement.character, nerveOf(reading.wobble) === "calm" ? "calm" : "cracking"),
+    portrait: puppet(statement.character, startingFace(reading.wobble)),
     direction: directionFor(CASTING[statement.character].look, reading),
     filmMs: Math.min(audioMs, Math.round(words[words.length - 1].end) + 600),
     audio,

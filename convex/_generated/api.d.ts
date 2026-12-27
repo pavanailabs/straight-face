@@ -15,6 +15,7 @@ import type * as content_rounds from "../content/rounds.js";
 import type * as crons from "../crons.js";
 import type * as game from "../game.js";
 import type * as limits from "../limits.js";
+import type * as measure from "../measure.js";
 import type * as shrink from "../shrink.js";
 import type * as stand from "../stand.js";
 import type * as studio from "../studio.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   game: typeof game;
   limits: typeof limits;
+  measure: typeof measure;
   shrink: typeof shrink;
   stand: typeof stand;
   studio: typeof studio;
