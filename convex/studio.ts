@@ -11,7 +11,7 @@ import { CASTING, spokenLine } from "./content/cast";
 /** Hedra jobs are refused once their prices would add up to more than this. */
 export const SPEND_LIMIT_USD = 19;
 /** The part of it that players' own films may use. */
-export const PLAYER_LIMIT_USD = 12;
+export const PLAYER_LIMIT_USD = 10.5;
 const CHECK_EVERY_MS = 5_000;
 /** The quickest films take about fifteen seconds, so there's no point asking sooner. */
 const FIRST_CHECK_MS = 12_000;

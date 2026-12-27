@@ -28,9 +28,14 @@ page.on("console", (m) => m.type() === "error" && check(false, m.text()));
 // Notes every sound the game starts, and from where in the line.
 await page.addInitScript(() => {
   window.sounds = [];
+  window.opening = [];
   const start = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (when, offset) {
-    window.sounds.push({ offset, seconds: this.buffer.duration, state: this.context.state });
+    // The front page's own film is counted apart from the game.
+    const sound = { offset, seconds: this.buffer.duration, state: this.context.state, from: performance.now() };
+    (location.hash ? window.sounds : window.opening).push(sound);
+    const stop = this.stop;
+    this.stop = (...at) => ((sound.lasted ??= performance.now() - sound.from), stop.apply(this, at));
     return start.call(this, when, offset);
   };
 });
@@ -58,10 +63,12 @@ async function drift() {
 await page.goto(url);
 await page.getByRole("button", { name: "Catch the liars" }).click();
 const talk = await drift();
-check(filmed || talk.poses > 4, `the puppet bobs along with the voice (${talk.poses} positions in a second)`);
+if (!filmed) check(talk.poses > 4, `the puppet bobs along with the voice (${talk.poses} positions in a second)`);
 check(talk.said > 0 && talk.muted, filmed ? `the video plays with the captions (${Math.round(talk.ms)} ms in, ${talk.said} words said)` : `the captions move along with the voice (${talk.said} words said)`);
 const sounds = await page.evaluate(() => window.sounds);
 check(sounds.length === 1 && sounds[0].state === "running", `the voice starts once (${JSON.stringify(sounds)})`);
+const opening = await page.evaluate(() => window.opening);
+check(opening.every((s) => s.lasted < 100), `the front page goes quiet when a game opens (${opening.map((s) => Math.round(s.lasted)).join(", ") || "never started"} ms)`);
 if (shots) await page.screenshot({ path: `${shots}/clip-talk.png` });
 
 await page.getByRole("button", { name: "Skip to the vote" }).click();

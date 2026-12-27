@@ -10,7 +10,7 @@ export const limits = new RateLimiter(components.rateLimiter, {
   takeStandPerBrowser: { kind: "token bucket", rate: 5, period: 10 * MINUTE, capacity: 6 },
   judge: { kind: "token bucket", rate: 300, period: MINUTE, capacity: 400 },
   /** Films cost real money, so there are only a few a day whatever happens. */
-  film: { kind: "fixed window", rate: 20, period: 24 * HOUR },
+  film: { kind: "fixed window", rate: 15, period: 24 * HOUR },
   filmPerBrowser: { kind: "fixed window", rate: 3, period: 24 * HOUR },
   joinRoom: { kind: "token bucket", rate: 240, period: MINUTE, capacity: 300 },
 });

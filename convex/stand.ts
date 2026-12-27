@@ -45,6 +45,8 @@ async function spentOnFilms(ctx: QueryCtx) {
   return films.reduce((sum, film) => sum + (film.costUsd ?? 0), 0);
 }
 
+/** Whether a statement made now would be filmed, so nobody is promised a film they won't get. */
+const isFilming = async (ctx: QueryCtx) => (await canAfford(ctx)) && (await limits.check(ctx, "film")).ok;
 const canAfford = async (ctx: QueryCtx) => env.PLAYER_FILMS === "on" && Boolean(env.HEDRA_API_KEY) && (await spentOnFilms(ctx)) <= PLAYER_LIMIT_USD - FILM_COST_USD;
 
 async function allow(ctx: MutationCtx, token: string) {
@@ -369,7 +371,7 @@ export const front = query({
     const clip = CLIPS[FRONT_PAGE_LINE];
     return {
       film: clip?.film ? { character, line: text, clip } : null,
-      filming: await canAfford(ctx),
+      filming: await isFilming(ctx),
     };
   },
 });

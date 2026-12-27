@@ -61,7 +61,7 @@ export function Home() {
 
   return (
     <main className="home">
-      {front?.film ? <Opening {...front.film} /> : <Lineup cast={TEASER} speaker={speaker} progress={progress} />}
+      {front?.film ? <Opening {...front.film} quiet={busy} /> : <Lineup cast={TEASER} speaker={speaker} progress={progress} />}
       <section className="pitch">
         <h1>Straight Face</h1>
         <p className="hook">Lie to your friends in your own voice, with a raccoon’s face.</p>
@@ -104,12 +104,12 @@ export function Home() {
 }
 
 /** The first thing anyone sees: one of the liars, on film. */
-function Opening({ character, line, clip }: { character: CharacterId; line: string; clip: Clip }) {
+function Opening({ character, line, clip, quiet }: { character: CharacterId; line: string; clip: Clip; quiet: boolean }) {
   const [ms, setMs] = useState(0);
   const words = line.split(" ");
   return (
     <section className="opening" aria-label={`${CAST[character].name} speaks`}>
-      <Booth character={character} mood="talking" open={0} label={CAST[character].name} film={<SelfPlaying clip={clip} fallback={<Puppet id={character} />} onTime={setMs} loop />} />
+      <Booth character={character} mood="talking" open={0} label={CAST[character].name} film={<SelfPlaying clip={clip} fallback={<Puppet id={character} />} onTime={setMs} loop quiet={quiet} />} />
       <p className="caption">
         <span className="visually-hidden">{`${CAST[character].name}: ${line}`}</span>
         <span aria-hidden="true">{words.map((word, i) => <span key={i} className={(clip.words[i]?.[0] ?? 0) <= ms ? "said" : "unsaid"}>{word} </span>)}</span>

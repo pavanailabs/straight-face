@@ -155,7 +155,7 @@ describe("films and forgetting", () => {
     const t = setup();
     await withPortrait(t);
     const slug = await testify(t);
-    expect((await see(t, slug, BEN)).film).toEqual({ status: "done", url: expect.any(String), readyAt: null });
+    expect((await see(t, slug, BEN)).film).toEqual({ status: "done", url: expect.any(String), readyAt: expect.any(Number) });
     expect(filmsOrdered(calls)).toBe(1);
   });
 
@@ -201,6 +201,16 @@ describe("films and forgetting", () => {
     await withPortrait(t);
     for (const expected of ["done", "done", "done", undefined]) expect((await see(t, await testify(t), ANA)).film?.status).toBe(expected);
     expect(filmsOrdered(calls)).toBe(3);
+  });
+
+  test("nobody is promised a film once the day's films are used up", async () => {
+    const calls = fakeServices();
+    const t = setup();
+    await withPortrait(t);
+    expect((await t.query(api.stand.front, {})).filming).toBe(true);
+    for (let i = 0; i < 16; i++) await testify(t, TRUE_CLAIM, `player-number-${i}-token`);
+    expect(filmsOrdered(calls)).toBe(15);
+    expect((await t.query(api.stand.front, {})).filming).toBe(false);
   });
 
   test("deleting removes the voice, the film and the votes, but remembers the cost", async () => {

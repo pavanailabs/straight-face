@@ -7,7 +7,7 @@ import { CAST } from "../lib/cast";
 import { Puppet } from "./Puppet";
 
 /** A saved film that plays by itself: silently until there's been a tap, and with its voice after. */
-export function SelfPlaying({ clip, fallback, onTime, loop = false }: { clip: Clip; fallback: ReactNode; onTime?: (ms: number) => void; loop?: boolean }) {
+export function SelfPlaying({ clip, fallback, onTime, loop = false, quiet = false }: { clip: Clip; fallback: ReactNode; onTime?: (ms: number) => void; loop?: boolean; quiet?: boolean }) {
   const loaded = useClip(clip);
   const sound = useSound();
   const video = useRef<HTMLVideoElement>(null);
@@ -24,8 +24,8 @@ export function SelfPlaying({ clip, fallback, onTime, loop = false }: { clip: Cl
     return () => clearInterval(timer);
   }, [loaded, turn]);
   useEffect(() => {
-    if (loaded && sound === "on") return play(loaded.sound, (video.current?.currentTime ?? 0) * 1000);
-  }, [loaded, sound, turn]);
+    if (loaded && sound === "on" && !quiet) return play(loaded.sound, (video.current?.currentTime ?? 0) * 1000);
+  }, [loaded, sound, turn, quiet]);
 
   if (!loaded?.video) return fallback;
   return <video ref={video} src={loaded.video} muted playsInline preload="auto" onEnded={() => loop && setTimeout(() => setTurn((t) => t + 1), 1400)} />;
