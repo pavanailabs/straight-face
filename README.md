@@ -2,9 +2,14 @@
 
 A party game about lying, built for [Build Break](https://buildbreak.sh).
 
-Swear out loud to something about New York that may not be true. A cartoon raccoon says it
-for you, in your own voice. A joke lie detector marks your pauses and "um"s, your friends
-vote from a link, and then a real SQL query over the city's own records exposes you.
+![Five felt puppets in a police line-up, one of them a sweating raccoon in a toupee](public/card.jpg)
+
+**Play it:** https://pavanailabs.github.io/straight-face/
+
+Swear out loud to something about New York that may not be true. A felt raccoon says it for
+you on film, in your own voice, and the more you say "um" the more he sweats. Your friends
+watch the film and vote. Then a real SQL query over the city's own records exposes you, and
+the raccoon takes the verdict badly.
 
 There's also a warm-up: three animals each swear to something, two of them are lying, and
 you have to pick the honest one.
@@ -17,6 +22,12 @@ you have to pick the honest one.
   those times into pauses, fillers and restarts (`convex/stand.ts`, `shared/tells.ts`).
   They're really measured, but they don't prove anything: the lie detector is a joke. Its
   voices also play all five animals (`convex/studio.ts`, `convex/content/cast.ts`).
+- **Hedra** films every statement. The pauses and "um"s that AssemblyAI heard decide which
+  puppet it starts from, calm or panicking, and it makes that puppet say the player's own
+  recording. Neither Hedra nor the puppet is ever told whether the claim is true. It also
+  filmed all 36 warm-up lines and the ten reactions to a verdict, and painted the puppets
+  themselves (`convex/studio.ts`, `convex/stand.ts`, `shared/acting.ts`,
+  `scripts/puppets.mjs`).
 - **SQLite** runs in each player's browser and settles every claim over saved copies of NYC
   Open Data (`src/lib/sql.ts`, `shared/claims.ts`).
 
@@ -24,8 +35,9 @@ you have to pick the honest one.
 
 ## Privacy
 
-Recordings are sent to AssemblyAI to be written down. Anyone with a statement's link can
-hear it. The game's copy is deleted after three days, or when the speaker deletes it.
+Recordings are sent to AssemblyAI to be written down, and to Hedra to be filmed. The game
+says so before anyone records. Anyone with a statement's link can watch it. The game's
+copies are deleted after three days, or when the speaker deletes them.
 
 ## Run it
 
@@ -36,7 +48,12 @@ npm install
 npx convex dev                            # in one terminal
 npm run dev                               # in another
 npx convex env set ASSEMBLYAI_API_KEY     # asks for the key, for recordings
+npx convex env set HEDRA_API_KEY          # asks for the key, for films
+npx convex env set PLAYER_FILMS on        # films cost money, so they're off until you say so
 ```
+
+A film costs about 2.6 cents a second. The server stops ordering them at a fixed total, and
+at 15 a day. Without a film, a photograph of the puppet speaks instead.
 
 `npm test` runs the rules and server tests, and `npm run check:rounds` runs every claim's
 query against the data.

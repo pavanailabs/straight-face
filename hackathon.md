@@ -2,23 +2,24 @@
 
 - **Project:** Straight Face
 - **Event:** Build Break
-- **What it does:** A party game about lying. Players swear out loud, in their own voice, to something about New York that may not be true, and a cartoon animal says it for them. A joke lie detector marks their pauses, friends vote from a link, then a SQL query over New York City open data shows the truth. A warm-up game has three animals to catch out first.
+- **What it does:** A party game about lying. Players swear out loud, in their own voice, to something about New York that may not be true, and a felt animal says it for them on film. The pauses and "um"s in their voice decide whether the puppet looks calm or panics. Friends watch the film and vote, then a SQL query over New York City open data shows the truth and the puppet reacts on film. A warm-up game has three animals to catch out first.
 - **Live app:** https://pavanailabs.github.io/straight-face/
 - **Repo:** https://github.com/pavanailabs/straight-face
 - **Frontend:** GitHub Pages
 - **Convex deployment:** https://merry-crane-626.convex.cloud
 - **Components:** @convex-dev/rate-limiter
-- **Partner stack:** convex, assemblyai
-- **Convex features:** schema, indexes, queries, mutations, actions, internal functions, scheduled functions, crons, realtime queries, file storage, declared environment variables, registered component
+- **Partner stack:** convex, assemblyai, hedra
+- **Convex features:** schema, indexes, queries, mutations, actions, Node.js actions with an external package, internal functions, scheduled functions, crons, realtime queries, file storage, declared environment variables, registered component
 - **Auth:** none
-- **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices
+- **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
 - **Last updated:** 2026-12-26T18:48:57Z
 
 ## Partner evidence
 
-- **Convex:** rooms, players, secret votes, scores and round timing. Every screen subscribes to one live query, scheduled functions close the vote and move on if the host leaves, crons delete old rooms and recordings, and the rate limiter component caps new rooms, recordings and films. Recordings sit in file storage, and votes on them appear live on the speaker's screen (`convex/schema.ts`, `convex/game.ts`, `convex/stand.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/App.tsx`)
+- **Convex:** rooms, players, secret votes, scores and round timing. Every screen subscribes to one live query, scheduled functions close the vote and move on if the host leaves, crons delete old rooms and recordings, and the rate limiter component caps new rooms, recordings and films. Recordings and films sit in file storage, and films and votes appear live on everyone's screens as they arrive. A Node.js action shrinks each film before it's kept (`convex/schema.ts`, `convex/game.ts`, `convex/stand.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/shrink.ts`, `convex/convex.config.ts`, `src/App.tsx`)
 - **AssemblyAI:** writes down each player's recording with a time for every word, "um"s included, which is what the joke lie detector measures. Its voices speak all 36 warm-up lines, and read a claim out for players without a microphone (`convex/stand.ts`, `convex/studio.ts`, `convex/convex.config.ts`, `convex/content/cast.ts`, `convex/content/clips.ts`)
+- **Hedra:** films every player's statement from their own recording. What AssemblyAI heard decides which puppet the film starts from, calm or panicking. It also filmed the 36 warm-up lines and ten reactions to a verdict, and its image endpoint painted the 15 puppets. The server asks for each price first, refuses to pass a fixed total, waits when Hedra is busy and never orders the same film twice (`convex/studio.ts`, `convex/stand.ts`, `convex/shrink.ts`, `convex/content/cast.ts`, `shared/acting.ts`, `scripts/puppets.mjs`, `convex/content/clips.ts`)
 
 ## Log
 
@@ -122,3 +123,29 @@ true claim a lie.
 While filming examples on the live site, long names such as "Chewbacca" and "Norway maple"
 turned out to be cut off in the claim boxes. The boxes now have room for them down to a
 360-pixel-wide phone (`src/components/Stand.tsx`, `src/styles.css`).
+
+### 2026-12-27 - a177cba
+Rebuilt the game around film, and Hedra ran for real for the first time. The first screen
+tests filmed our flat drawings, calm and panicking, and written stage directions made
+almost no difference. What did work was changing the picture the film starts from. So
+Hedra's image endpoint turned the drawings into felt puppets, three for each animal: calm,
+panicking and caught. The pauses and "um"s in a player's voice now pick the calm or the
+panicking one, and the truth is never part of that choice.
+
+Every statement is filmed by itself, friends watch the film and vote, and the marks on the
+voice stay hidden until they have. After the verdict the animal reacts on film. All 36
+warm-up lines and ten reactions are filmed too.
+
+Two problems turned up. Hedra allows 60 requests a minute, and filming eleven lines at once
+went over it, so seven finished films weren't collected. The server now waits and tries
+again, and those seven were picked up without paying twice. And a six-second film was 5.8
+MB, too much for the free plan and for phones, so a Node.js action runs ffmpeg on each one;
+that film came out at 0.34 MB.
+
+Three statements then went through the public site from start to finish, using a
+computer-made voice. Each film took 22 to 24 seconds to make. The panicking raccoon was
+lying, the calm pigeon was lying too, and the panicking cat was telling the truth
+(`convex/stand.ts`, `convex/studio.ts`, `convex/shrink.ts`, `shared/acting.ts`,
+`convex/content/cast.ts`, `scripts/puppets.mjs`, `scripts/save-clips.mjs`,
+`src/components/Film.tsx`, `src/components/Puppet.tsx`, `src/components/Statement.tsx`,
+`tests/film.mjs`, `tests/stand.test.ts`, `tests/studio.test.ts`).

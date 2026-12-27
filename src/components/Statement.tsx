@@ -73,6 +73,29 @@ function useVoice(url: string | null) {
   return { voice, failed };
 }
 
+/** Downloads the whole film first. Left to itself, an iPhone doesn't load a video until it plays. */
+function useFilm(url: string | null) {
+  const [film, setFilm] = useState<{ from: string; src: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!url) return;
+    let src = "";
+    let live = true;
+    fetch(url)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`${r.status}`);
+        const film = await r.blob();
+        if (live) setFilm({ from: url, src: (src = URL.createObjectURL(film)) });
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+      if (src) URL.revokeObjectURL(src);
+    };
+  }, [url]);
+  return { src: film && film.from === url ? film.src : null, failed };
+}
+
 function Ready({ view, slug, token }: { view: View; slug: string; token: string }) {
   const { claim, character, name, words, answer, isMine } = view;
   const judge = useMutation(api.stand.judge);
@@ -84,8 +107,9 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
   const film = useRef<HTMLVideoElement>(null);
   const [skipped, setSkipped] = useState(false);
   const [unplayable, setUnplayable] = useState(false);
-  const [filmReady, setFilmReady] = useState(false);
-  const filmUrl = skipped || unplayable ? null : (view.film?.url ?? null);
+  const download = useFilm(view.film?.url ?? null);
+  const filmUrl = skipped || unplayable || download.failed ? null : (view.film?.url ?? null);
+  const filmReady = download.src !== null;
   const playing = ms !== null;
   const heard = playing ? ms : played || answer ? Infinity : 0;
 
@@ -143,7 +167,7 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
             reaction?.clip?.film ? (
               <SelfPlaying clip={reaction.clip} fallback={<Puppet id={character} mood={answer!.isTrue ? "honest" : "caught"} />} />
             ) : filmUrl ? (
-              <video ref={film} src={filmUrl} onCanPlayThrough={() => setFilmReady(true)} onError={() => setUnplayable(true)} poster={puppetPicture(character)} muted playsInline preload="auto" />
+              <video ref={film} src={download.src ?? undefined} onError={() => setUnplayable(true)} poster={puppetPicture(character)} muted playsInline preload="auto" />
             ) : undefined
           }
         />
