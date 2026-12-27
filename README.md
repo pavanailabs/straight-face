@@ -1,47 +1,146 @@
 # Straight Face
 
-A party game about lying, built for [Build Break](https://buildbreak.sh).
+**Lie to your friends in your own voice, with a raccoon's face.**
 
-![Five felt puppets in a police line-up, one of them a sweating raccoon in a toupee](public/card.jpg)
+![Fifteen seconds from the game's video. A claim appears: "New York has more dogs called Fido than Kevin", true or not. A felt raccoon in a suit says it on film while a microphone trace runs underneath. The word "um" appears in red, the trace turns red and the raccoon starts to sweat. Three friends vote true or lie. Then a SQL query runs and two bars grow for Fido and Kevin.](docs/hero.gif)
 
-**Play it:** https://pavanailabs.github.io/straight-face/
+You swear out loud to something about New York that may not be true. A felt raccoon says it for you on film, in your own voice, and one "um" is enough to make him sweat. Your friends watch the film and vote. Then a SQL query over the city's own records exposes you, and the raccoon takes the verdict badly.
 
-Swear out loud to something about New York that may not be true. A felt raccoon says it for
-you on film, in your own voice, and one "um" is enough to make him sweat. Your friends
-watch the film and vote. Then a real SQL query over the city's own records exposes you, and
-the raccoon takes the verdict badly.
+**[Play it](https://pavanailabs.github.io/straight-face/)** · [Watch the 64-second video](https://youtu.be/0P8X9rLEDh8) · [Build log](hackathon.md) · [How it's built](#how-it-is-built)
 
-There's also a warm-up: three animals each swear to something, two of them are lying, and
-you have to pick the honest one.
+Built in week 2 of [Build Break](https://buildbreak.sh), on [Convex](https://www.convex.dev), [AssemblyAI](https://www.assemblyai.com) and [Hedra](https://www.hedra.com). It's free and there's no sign-up.
 
-## How it works
+## Try it in a minute, without a microphone
 
-- **Convex** runs the rooms, votes, timers, recordings and live updates. The answer to a
-  claim is only sent to people who have already voted (`convex/stand.ts`, `convex/game.ts`).
-- **AssemblyAI** writes each recording down word by word, with times. Plain code turns
-  those times into pauses, fillers and restarts (`convex/stand.ts`, `shared/tells.ts`).
-  They're really measured, but they don't prove anything: the lie detector is a joke. Its
-  voices also play all five animals (`convex/studio.ts`, `convex/content/cast.ts`).
-- **Hedra** films every statement. The pauses and "um"s that AssemblyAI heard decide which
-  puppet it starts from, calm or panicking, and it makes that puppet say the player's own
-  recording. Neither Hedra nor the puppet is ever told whether the claim is true. It also
-  filmed all 36 warm-up lines and the ten reactions to a verdict, and painted the puppets
-  themselves (`convex/studio.ts`, `convex/stand.ts`, `shared/acting.ts`,
-  `scripts/puppets.mjs`).
-- **SQLite** runs in each player's browser and settles every claim over saved copies of NYC
-  Open Data (`src/lib/sql.ts`, `shared/claims.ts`).
+1. Open [the game](https://pavanailabs.github.io/straight-face/) and tap **Watch an example first**.
+2. Watch the raccoon swear that New York has more dogs called Batman than Chewbacca.
+3. Vote: true, or a lie?
+4. The query runs on your own device, the bars grow, and the raccoon reacts to the verdict on film.
 
-`hackathon.md` is the build log. It says what has really been run and what hasn't.
+Then tap **Take the stand** and say your own. If you'd rather not speak, **Let Doug read it out** on the recording screen does the same round in the raccoon's voice.
+
+## The short version
+
+- **You lie in your own voice.** The film is your recording, word for word, coming out of a puppet.
+- **How you say it decides how he acts.** AssemblyAI writes down every word with its time, "um"s included. One "um", or one pause you can hear, and Hedra films the panicking puppet instead of the calm one.
+- **The puppet is never told the truth.** It only follows your voice. So a nervous honest person looks guilty and a smooth liar gets away with it, which is the game.
+- **Nobody has to be the judge.** Every claim is "more of this than of that", and one SQL query over New York City's open data settles it, in SQLite, in each player's own browser.
+- **Friends see it live.** The film, and then each vote, appear on everyone's screen as they arrive. The answer is only sent to people who have already voted.
+- **It can't run up a bill.** Films cost real money, so the server asks each one's price first and stops at a fixed total, with a share kept back for judges.
+- **There's a warm-up game too.** Three animals swear to something, two are lying, and you pick the honest one. All 36 of their lines are on film.
+
+## What each partner does
+
+| Partner | What it does in Straight Face | Where to look |
+| --- | --- | --- |
+| [Convex](https://www.convex.dev) | The whole server: rooms, secret votes, timers, recordings and films. Every screen is a live query, so a film or a vote shows up on a friend's phone the moment it's saved. The answer to a claim is only sent to people who have voted. Scheduled functions close a vote on time and move a game on if the host leaves. Crons delete old rooms and recordings. File storage holds the recordings and films, a Node.js action runs ffmpeg to shrink each film, and the rate limiter component caps new rooms, recordings and films. | [convex/stand.ts](convex/stand.ts), [convex/game.ts](convex/game.ts), [convex/studio.ts](convex/studio.ts), [convex/shrink.ts](convex/shrink.ts), [convex/limits.ts](convex/limits.ts), [convex/crons.ts](convex/crons.ts), [convex/schema.ts](convex/schema.ts), [convex/convex.config.ts](convex/convex.config.ts), [src/App.tsx](src/App.tsx) |
+| [AssemblyAI](https://www.assemblyai.com) | The ears. It writes down each recording with a time for every word (`sync.assemblyai.com`), and is asked to keep every "um", "uh", stutter and repeated word. Plain code turns those times into pauses, fillers and restarts, and nothing else decides how the puppet acts. Its voices (`tts.us.assemblyai.com`) also speak all 36 warm-up lines, and read a claim out for a player with no microphone. | `transcribe` in [convex/stand.ts](convex/stand.ts), [shared/tells.ts](shared/tells.ts), `speak` in [convex/studio.ts](convex/studio.ts), [convex/content/cast.ts](convex/content/cast.ts) |
+| [Hedra](https://www.hedra.com) | The camera. It films every statement (`api.hedra.com`): the puppet your voice picked says your own recording. It also filmed the 36 warm-up lines and ten reactions to a verdict, and its image endpoint turned our flat drawings into the 15 felt puppets. | [convex/studio.ts](convex/studio.ts), `startFilm` in [convex/stand.ts](convex/stand.ts), [shared/acting.ts](shared/acting.ts), [scripts/puppets.mjs](scripts/puppets.mjs) |
+
+The keys are declared in [convex/convex.config.ts](convex/convex.config.ts) as `ASSEMBLYAI_API_KEY` and `HEDRA_API_KEY`, and only the server reads them. The pages are React and Vite, on GitHub Pages.
+
+## The puppet follows your voice, not the truth
+
+Every animal has three faces. Hedra's image endpoint made them from our drawings ([scripts/puppets.mjs](scripts/puppets.mjs)).
+
+| Calm | Panicking | Caught |
+| :---: | :---: | :---: |
+| <img src="public/puppets/doug-calm.jpg" width="240" alt="Doug the raccoon as a felt puppet in a suit, neat toupee and moustache, looking straight at the camera."> | <img src="public/puppets/doug-cracking.jpg" width="240" alt="The same puppet with wide eyes looking sideways, beads of sweat, the toupee ruffled and the moustache starting to peel off."> | <img src="public/puppets/doug-caught.jpg" width="240" alt="The same puppet looking down in shame, the toupee slid over one ear and the moustache hanging off."> |
+| You said it smoothly | You said "um", stopped to think, or said a word twice | The records say you lied |
+
+The first two are chosen by how you spoke. Only the third knows the answer, and it's only shown after the vote.
+
+![Two verdict screens from the game. On the left, a calm pigeon is stamped Liar: Karen 19, Steve 99. Calm, and lying. On the right, an orange cat is stamped Honest: Irish 198, Greek 146. Under her film, the words "than", "um" and "Greek" are marked in red, and a chart of her voice has marks at a 0.7 second pause, an "um" and a 0.5 second pause. Panicking, and honest.](docs/verdicts.jpg)
+
+Two statements from the game. On the left there wasn't one hesitation, so the pigeon stayed calm, and the claim was a lie. On the right there was an "um" and two pauses, so the cat panicked, and the claim was true. The chart under each film shows the real loudness of the recording, with a mark at each thing AssemblyAI's word times gave away.
+
+The lie detector is a joke, and the game says so. The pauses and "um"s are really measured. They don't prove anything.
+
+## How it is built
+
+![How the parts talk to each other. The speaker's phone sends a recording to Convex. Convex sends it to AssemblyAI and gets back every word with its time. Convex picks the calm or the panicking puppet and sends its picture and the recording to Hedra, which sends back a film. Friends' phones get the film and the votes live from Convex, send a vote, and only then get the answer. SQLite in each browser checks the claim against saved copies of NYC Open Data.](docs/how-it-fits.svg)
+
+### When you take the stand
+
+1. **You pick two names.** "New York has more dogs called Fido than Kevin." A query on your own device tells you, and nobody else, whether that's true ([shared/claims.ts](shared/claims.ts), [src/lib/sql.ts](src/lib/sql.ts)).
+2. **You say it.** The browser records up to ten seconds and hands it to a Convex action, which checks its size before keeping it in file storage ([src/lib/recorder.ts](src/lib/recorder.ts), `testify` in [convex/stand.ts](convex/stand.ts)).
+3. **AssemblyAI writes it down.** Another action sends the recording off and saves every word with its start and end time (`listen`).
+4. **Plain code reads the times.** A silence of 0.35 seconds or more between two words is a pause. "Um" and "uh" are fillers. A word said twice is a restart. Leaving out one of the two names is a dodge. Together they make one number from 0 to 100 ([shared/tells.ts](shared/tells.ts)).
+5. **The number picks the puppet.** Under 25 is calm. Anything else is panicking ([shared/acting.ts](shared/acting.ts)).
+6. **Hedra films it.** The server uploads the puppet's picture and your recording, asks the price, sets the money aside, orders the film, and looks in on it every five seconds. A Node.js action then shrinks the film with ffmpeg before it's kept ([convex/studio.ts](convex/studio.ts), [convex/shrink.ts](convex/shrink.ts)).
+7. **It appears by itself.** Your page is subscribed to your statement, so there's nothing to refresh.
+
+### When a friend opens your link
+
+1. They watch the film and vote. It's one vote each, and you can't judge yourself (`judge` in [convex/stand.ts](convex/stand.ts)).
+2. Only then does the server send them the answer. Before the vote it isn't in anything their browser receives, and a test checks that ([tests/stand.test.ts](tests/stand.test.ts)).
+3. Their own browser runs the query over the saved city data and draws the two numbers as bars. They can read the SQL.
+4. The puppet reacts on film, and the marks on your voice are shown.
+5. The game keeps a running score of people against the joke lie detector, and shows it once each has judged ten statements.
+
+### What keeps it from running up a bill
+
+A film costs about 14 cents, and there are no accounts, so the server is strict ([convex/studio.ts](convex/studio.ts), [convex/limits.ts](convex/limits.ts)):
+
+- It asks Hedra for each film's price before ordering, and refuses any order that would take the total past $19.
+- Players' films get $10.50 of that. $5.50 of it is kept back for people who arrive through the judges' link, so a busy day can't leave a judge with no film.
+- Everyone else shares five films a day, and one browser gets three.
+- A film is never ordered twice. If Hedra says it's busy, the server waits and asks again, and a film that was paid for but never collected can be picked up later without paying again.
+- When there's no film to be had, a photograph of the puppet speaks in your voice instead, and the game only promises a film when it can make one.
+
+## What was hard
+
+**Telling Hedra how to act did almost nothing.** Our first films started from flat drawings, with written directions: be calm for one, panic for the other. Here is the same recording filmed both ways.
+
+![Five moments from two films of the same recording, one above the other. In the top row a drawn raccoon was directed to be calm. In the bottom row the same drawing was directed to panic. The two rows look the same.](docs/told-to-panic.jpg)
+
+The top row was told to be calm and the bottom row was told to panic. We couldn't tell them apart either. What did work was changing the picture a film starts from. So every animal got a calm puppet and a panicking one, and your voice picks between them.
+
+**Films arrived too big for a phone.** A six-second film from Hedra was 5.8 MB. A Node.js action on Convex now runs ffmpeg on each one before it's kept, and that film came out at 0.34 MB ([convex/shrink.ts](convex/shrink.ts)).
+
+**Eleven films at once was too many.** Hedra allows 60 requests a minute. Filming eleven lines together went over it, and seven finished films were never collected. The server now spaces its orders, waits when it's told to, and picked those seven up without paying twice.
+
+**An iPhone may not load a video until it plays.** The game now downloads a film before it offers the play button.
+
+**Word times spread into the silence around them.** In test recordings a real half-second pause left a gap of about 0.4 seconds between two words, and flowing speech left about 0.01. The pause limit, 0.35 seconds, comes from those measurements.
+
+**The first person to try it on a phone never found where to speak.** They played both listening games and missed the recording one. The first screen now has a microphone on that button, recording is three numbered steps, and every screen has a Help button.
+
+## What has really been run
+
+All of this is from the live server and the build log, as of 27 December 2026.
+
+| | |
+| --- | --- |
+| Statements filmed by the live game | 8, each ready 22 to 29 seconds after it was ordered |
+| What one of those films cost | 14 cents on average |
+| Warm-up lines and reactions on film | 46 |
+| Puppets painted | 15, about 8 cents each |
+| Paid to Hedra for everything | $9.13 |
+| Tests | 68, with pretend partners (`npm test`) |
+| Claims in the warm-up game checked against the data | 18 queries, 6 of 6 rounds pass (`npm run check:rounds`) |
+| Browser tests | 4: a whole game alone and with two players, a statement from recording to verdict, a film's whole journey, and the recorded lines |
+
+`hackathon.md` has the day-by-day account, including what went wrong.
+
+## What it can't do yet
+
+- **The "um" promise hasn't been measured yet.** The test is written, and the puppet each of its 192 recordings should get was committed before any was sent ([scripts/um-test.mjs](scripts/um-test.mjs)). It hasn't been run.
+- **Most testing used computer voices.** People are messier than that, and a noisy room or a cheap microphone hasn't been tried at all.
+- **The newest recording screens haven't been tried on a real phone.** They pass the browser tests in phone-sized windows on a computer.
+- **Films are rationed.** A few a day, for the reasons above. After that the photograph speaks.
+- **Three topics, one shape of claim.** Dog names, restaurants and street trees, always "more of this than of that".
+- **English only.**
+- **No accounts.** Your browser keeps a random key that proves a statement is yours. Clear your browser data and you can't delete it yourself, though it's still deleted after three days.
+- **The answers can be looked up.** The data is public and so is this code.
 
 ## Privacy
 
-Recordings are sent to AssemblyAI to be written down, and to Hedra to be filmed. The game
-says so before anyone records. Anyone with a statement's link can watch it. The game's
-copies are deleted after three days, or when the speaker deletes them.
+Recordings are sent to AssemblyAI to be written down, and to Hedra to be filmed. The game says so before anyone records. Anyone with a statement's link can watch it. The game's copies are deleted after three days, or when the speaker deletes them.
 
-## Run it
+## Run it yourself
 
-Needs Node 24.
+You need Node 24.
 
 ```
 npm install
@@ -52,14 +151,18 @@ npx convex env set HEDRA_API_KEY          # asks for the key, for films
 npx convex env set PLAYER_FILMS on        # films cost money, so they're off until you say so
 ```
 
-A film costs about 2.6 cents a second. The server stops ordering them at a fixed total, and
-at 5 a day. Part of the total is set aside for judges, whose link ends in `#/judges`. Without a film, a photograph of the puppet speaks instead.
+With no keys the warm-up game still runs. With only the AssemblyAI key you can take the stand, and a photograph of the puppet speaks.
 
-`npm test` runs the rules and server tests, and `npm run check:rounds` runs every claim's
-query against the data.
+Checks:
+
+```
+npm test                  # the rules and the server, with pretend partners
+npm run check:rounds      # every warm-up claim's query, against the data
+npm run build             # type-checks, then builds the site
+```
+
+The browser tests in [tests](tests) each say at the top what they need running.
 
 ## Data
 
-Saved copies of public datasets from [NYC Open Data](https://opendata.cityofnewyork.us/):
-dog licensing, restaurant inspections, 311 complaints, street trees and the Central Park
-squirrel census. Each file in `public/data/` names its source and the day it was saved.
+Saved copies of public datasets from [NYC Open Data](https://opendata.cityofnewyork.us/): dog licensing, restaurant inspections, 311 complaints, street trees and the Central Park squirrel census. Each file in `public/data/` names its source and the day it was saved.

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">How the parts of Straight Face talk to each other</title>
+  <desc id="d">The speaker's phone sends a recording to Convex. Convex sends it to AssemblyAI and gets back every word with its time. Convex's own rules pick a calm or a panicking puppet, and Convex sends that puppet's picture and the recording to Hedra, which sends back a film. Friends' phones get the film and the votes live from Convex, send a vote, and only then get the answer. SQLite in each browser checks the claim against saved copies of NYC Open Data.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#ffd23f"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" rx="18" fill="#17162b"/>
+
+  <!-- The speaker -->
+  <rect x="24" y="56" width="250" height="190" rx="14" fill="#f6f3ea"/>
+  <text x="44" y="92" font-size="20" font-weight="800" fill="#17162b">The speaker’s phone</text>
+  <text x="44" y="124" font-size="15" fill="#17162b">
+    <tspan x="44" dy="0">Picks a claim. Only the speaker</tspan>
+    <tspan x="44" dy="21">is told whether it’s true.</tspan>
+    <tspan x="44" dy="30">Says it out loud, in ten</tspan>
+    <tspan x="44" dy="21">seconds or less.</tspan>
+  </text>
+
+  <!-- Friends -->
+  <rect x="24" y="394" width="250" height="190" rx="14" fill="#f6f3ea"/>
+  <text x="44" y="430" font-size="20" font-weight="800" fill="#17162b">Friends’ phones</text>
+  <text x="44" y="462" font-size="15" fill="#17162b">
+    <tspan x="44" dy="0">Open the link, watch the film</tspan>
+    <tspan x="44" dy="21">and vote: true, or a lie?</tspan>
+    <tspan x="44" dy="30">SQLite on the phone then runs</tspan>
+    <tspan x="44" dy="21">the query that settles it.</tspan>
+  </text>
+
+  <!-- Convex -->
+  <rect x="440" y="56" width="320" height="528" rx="14" fill="#ffd23f"/>
+  <text x="462" y="94" font-size="24" font-weight="800" fill="#17162b">Convex</text>
+  <text x="462" y="120" font-size="14" font-weight="600" fill="#17162b">the whole server</text>
+  <g font-size="15" fill="#17162b">
+    <text x="462" y="160"><tspan x="462" dy="0" font-weight="800">Keeps</tspan><tspan x="462" dy="21">the recording and the film, and</tspan><tspan x="462" dy="21">deletes them after three days.</tspan></text>
+    <text x="462" y="246"><tspan x="462" dy="0" font-weight="800">Picks the puppet</tspan><tspan x="462" dy="21">from the pauses and “um”s: calm,</tspan><tspan x="462" dy="21">or panicking. Never from the truth.</tspan></text>
+    <text x="462" y="332"><tspan x="462" dy="0" font-weight="800">Shows it live</tspan><tspan x="462" dy="21">Films and votes appear on every</tspan><tspan x="462" dy="21">screen as they arrive.</tspan></text>
+    <text x="462" y="418"><tspan x="462" dy="0" font-weight="800">Guards the answer</tspan><tspan x="462" dy="21">Only people who have voted are</tspan><tspan x="462" dy="21">sent it.</tspan></text>
+    <text x="462" y="504"><tspan x="462" dy="0" font-weight="800">Guards the money</tspan><tspan x="462" dy="21">Asks each film’s price first, and</tspan><tspan x="462" dy="21">stops at a fixed total.</tspan></text>
+  </g>
+
+  <!-- AssemblyAI -->
+  <rect x="926" y="56" width="250" height="190" rx="14" fill="#f6f3ea"/>
+  <text x="946" y="92" font-size="20" font-weight="800" fill="#17162b">AssemblyAI</text>
+  <text x="946" y="124" font-size="15" fill="#17162b">
+    <tspan x="946" dy="0">Writes the recording down,</tspan>
+    <tspan x="946" dy="21">with a time for every word.</tspan>
+    <tspan x="946" dy="30">Keeps each “um”, “uh” and</tspan>
+    <tspan x="946" dy="21">repeated word.</tspan>
+  </text>
+
+  <!-- Hedra -->
+  <rect x="926" y="394" width="250" height="190" rx="14" fill="#f6f3ea"/>
+  <text x="946" y="430" font-size="20" font-weight="800" fill="#17162b">Hedra</text>
+  <text x="946" y="462" font-size="15" fill="#17162b">
+    <tspan x="946" dy="0">Films the puppet saying it, in</tspan>
+    <tspan x="946" dy="21">the speaker’s own voice.</tspan>
+    <tspan x="946" dy="30">Usually takes under half a</tspan>
+    <tspan x="946" dy="21">minute.</tspan>
+  </text>
+
+  <!-- Arrows -->
+  <g stroke="#ffd23f" stroke-width="3" fill="none" marker-end="url(#tip)">
+    <path d="M280 150H432"/>
+    <path d="M768 118H918"/>
+    <path d="M918 188H768"/>
+    <path d="M768 456H918"/>
+    <path d="M918 526H768"/>
+    <path d="M432 456H282"/>
+    <path d="M280 526H432"/>
+  </g>
+  <g font-size="14" font-weight="700" fill="#f6f3ea" text-anchor="middle">
+    <text x="356" y="134">1. a recording</text>
+    <text x="843" y="102">2. the recording</text>
+    <text x="843" y="212">3. words and times</text>
+    <text x="843" y="440">4. puppet + voice</text>
+    <text x="843" y="550">5. a film</text>
+    <text x="356" y="440">6. film and votes</text>
+    <text x="356" y="550">7. a vote, then</text>
+    <text x="356" y="569">the answer</text>
+  </g>
+  <text x="600" y="618" font-size="14" fill="#f6f3ea" text-anchor="middle" opacity="0.85">Every answer comes from saved copies of NYC Open Data, queried with SQLite in the browser.</text>
+</svg>
