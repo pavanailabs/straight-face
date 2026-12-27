@@ -13,12 +13,12 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-27T14:57:07Z
+- **Last updated:** 2026-12-27T15:21:41Z
 
 ## Partner evidence
 
 - **Convex:** rooms, players, secret votes, scores and round timing. Every screen subscribes to one live query, scheduled functions close the vote and move on if the host leaves, crons delete old rooms and recordings, and the rate limiter component caps new rooms, recordings and films. Recordings and films sit in file storage, and films and votes appear live on everyone's screens as they arrive. A Node.js action shrinks each film before it's kept (`convex/schema.ts`, `convex/game.ts`, `convex/stand.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/shrink.ts`, `convex/convex.config.ts`, `src/App.tsx`)
-- **AssemblyAI:** writes down each player's recording with a time for every word, "um"s included, which is what the joke lie detector measures. Its voices speak all 36 warm-up lines, and read a claim out for players without a microphone (`convex/stand.ts`, `shared/tells.ts`, `convex/studio.ts`, `convex/convex.config.ts`, `convex/content/cast.ts`, `convex/content/clips.ts`)
+- **AssemblyAI:** writes down each player's recording with a time for every word, "um"s included, which is what the joke lie detector measures. A test sent 192 recordings through it to check that one "um" changes the puppet. Its voices speak all 36 warm-up lines, and read a claim out for players without a microphone (`convex/stand.ts`, `shared/tells.ts`, `convex/measure.ts`, `scripts/um-test.mjs`, `convex/studio.ts`, `convex/convex.config.ts`, `convex/content/cast.ts`, `convex/content/clips.ts`)
 - **Hedra:** films every player's statement from their own recording. What AssemblyAI heard decides which puppet the film starts from, calm or panicking. It also filmed the 36 warm-up lines and ten reactions to a verdict, and its image endpoint painted the 15 puppets. The server asks for each price first, refuses to pass a fixed total, waits when Hedra is busy and never orders the same film twice (`convex/studio.ts`, `convex/stand.ts`, `convex/shrink.ts`, `convex/content/cast.ts`, `shared/acting.ts`, `scripts/puppets.mjs`, `convex/content/clips.ts`)
 
 ## Log
@@ -204,3 +204,17 @@ vote and see the verdict without a microphone. Checked it in phone-sized and des
 windows, and the whole-game browser test still passes. The page also describes itself to
 readers without JavaScript (`src/components/Home.tsx`, `src/components/Choice.tsx`,
 `src/styles.css`, `index.html`).
+
+### 2026-12-27 - facc32a
+Ran the "um" test on the live server. Of 192 recordings, 186 got the puppet the game
+promises: all 48 said smoothly stayed calm, all 48 with one "um" panicked, 47 of 48 with a
+0.7-second pause panicked, and 43 of 48 with a word said twice did. Five misses were
+"than, than", which AssemblyAI wrote down once, and one was a pause that left less than
+0.35 seconds between the word times. These were computer voices and clean files, so a
+person on a phone is still unmeasured.
+
+Also sent one sentence through the live game twice, in the same computer voice, once
+smoothly and once with an "um". AssemblyAI heard the "um" and a 0.49-second pause after it,
+and Hedra filmed the calm puppet for the first and the panicking one for the second. The
+films were ready 31 and 29 seconds after the recordings were sent and cost 8 and 11 cents
+(`docs/um-test.md`, `docs/um-test.json`, `docs/same-sentence.gif`, `README.md`).
