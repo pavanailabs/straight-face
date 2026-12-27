@@ -182,7 +182,7 @@ pre { overflow-x: auto; padding: 12px; background: var(--ink); color: #d8f3e3; b
   .round .wall { padding-top: 8px; }
   .round .bubble-row { min-height: 104px; margin-bottom: 12px; }
   .round .bubble { font-size: 0.94rem; padding: 8px 13px; }
-  .round .frame { max-height: 128px; }
+  .round .frame { max-height: 104px; }
   .round .topbar { padding-block: 2px; }
   .round .topic { padding-block: 6px; font-size: 0.94rem; }
   .panel-head { min-height: 52px; }
