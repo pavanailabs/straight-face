@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-27T03:59:28Z
+- **Last updated:** 2026-12-27T04:02:15Z
 
 ## Partner evidence
 
@@ -152,8 +152,14 @@ lying, the calm pigeon was lying too, and the panicking cat was telling the trut
 
 ### 2026-12-27 - 2c7d120
 Checked the film version on the public site. The game, statement and recorded-line tests
-passed there, and the films also played in Safari's engine set up as an iPhone. That run is
-why the game now downloads a film before offering to play it. Measuring all six rounds
-showed one with a voting card below the edge of a small phone, so the photographs there are
-shorter. The film version hasn't been tried on a real phone yet (`src/components/Statement.tsx`,
+passed there. The game now downloads a film before offering to play it, because an iPhone
+may not load a video until it plays, and that version then played in Safari's engine set up
+as an iPhone. Measuring all six rounds showed one with a voting card below the edge of a
+small phone, so the photographs there are shorter. The film version hasn't been tried on a real phone yet (`src/components/Statement.tsx`,
 `src/styles.css`, `tests/clips.mjs`, `tests/stand.test.ts`).
+
+### 2026-12-27 - a0c5857
+Scoring a few sample sentences showed that a single "um", or even two, still got the calm
+puppet, which wasn't what the game promised. Now any "um", or a pause long enough to hear,
+brings out the panicking one, and only a smooth answer keeps it calm (`convex/stand.ts`,
+`shared/acting.ts`, `tests/stand.test.ts`).
