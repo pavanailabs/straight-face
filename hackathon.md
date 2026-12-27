@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-27T05:11:36Z
+- **Last updated:** 2026-12-27T05:39:08Z
 
 ## Partner evidence
 
@@ -175,3 +175,14 @@ game. Part of it is now set aside for a separate judges' link, with its own dail
 everyone else gets up to five films a day from the rest. Opened that link on the public site,
 made a statement, and its film was paid for from the judges' share (`convex/stand.ts`,
 `convex/studio.ts`, `convex/limits.ts`, `src/lib/session.ts`, `tests/stand.test.ts`).
+
+### 2026-12-27 - 9b62777
+The first try on a real phone showed that nothing said where to speak: two listening games
+were played, and the recording one was never found. The first screen now has a microphone on
+that button and says what each game asks of you. Recording is three numbered steps with
+plainer buttons, every screen has a Help button with how to play and nine questions, and
+the microphone message explains what to do when another app has opened the link. The
+recording step also opened partly scrolled down, which is fixed. All browser tests passed
+on this computer (`src/components/Help.tsx`, `src/components/Choice.tsx`,
+`src/components/Home.tsx`, `src/components/Stand.tsx`, `src/styles.css`, `tests/stand.mjs`,
+`tests/film.mjs`).
