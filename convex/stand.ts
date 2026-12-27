@@ -254,7 +254,7 @@ async function startFilm(ctx: MutationCtx, statement: Doc<"statements">, audio: 
     kind: "player",
     key: `player/${statement._id}`,
     status: "spoken",
-    portrait: puppet(statement.character, nerveOf(reading.wobble) === "cracking" ? "cracking" : "calm"),
+    portrait: puppet(statement.character, nerveOf(reading.wobble) === "calm" ? "calm" : "cracking"),
     direction: directionFor(CASTING[statement.character].look, reading),
     filmMs: Math.min(audioMs, Math.round(words[words.length - 1].end) + 600),
     audio,

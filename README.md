@@ -7,7 +7,7 @@ A party game about lying, built for [Build Break](https://buildbreak.sh).
 **Play it:** https://pavanailabs.github.io/straight-face/
 
 Swear out loud to something about New York that may not be true. A felt raccoon says it for
-you on film, in your own voice, and the more you say "um" the more he sweats. Your friends
+you on film, in your own voice, and one "um" is enough to make him sweat. Your friends
 watch the film and vote. Then a real SQL query over the city's own records exposes you, and
 the raccoon takes the verdict badly.
 

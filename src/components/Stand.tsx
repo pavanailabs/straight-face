@@ -202,7 +202,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
         <Booth character={character} mood={recording || at !== null ? "talking" : "idle"} open={level} label={who} />
         <div className="testimony">
           <p className="cue"><span>Say this, in your own words:</span> {sentenceFor(claim)}</p>
-          {filming && state === "waiting" && <p className="small">{who} acts it out on film. Every “um” and pause will show on that face.</p>}
+          {filming && state === "waiting" && <p className="small">{who} acts it out on film. Say “um” or stop to think, and it shows on that face.</p>}
           <Polygraph levels={take ? take.voice.levels : levels} totalMs={take ? take.voice.sound.duration * 1000 : LIMIT_MS} ms={take ? (at ?? Infinity) : Infinity} />
           <div className="actions">
             {(state === "waiting" || state === "asking") && <button className="button primary big" disabled={state === "asking"} onClick={() => void start()}>Start talking</button>}

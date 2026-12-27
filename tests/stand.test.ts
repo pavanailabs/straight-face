@@ -180,6 +180,15 @@ describe("films and forgetting", () => {
     expect([...smooth.directions, ...shaky.directions].join(" ")).not.toMatch(/\b(lie|lying|liar|true|truth|honest)\b/i);
   });
 
+  test("one um is enough to bring out the nervous puppet", async () => {
+    fakeServices({ heard: "New York has um more dogs called Fido than Kevin" });
+    const t = setup();
+    await withPortrait(t);
+    await testify(t, LIE);
+    const { takes } = await t.query(internal.studio.takes, {});
+    expect(takes.find((x) => x.kind === "player")!.portrait).toBe("doug-puppet-cracking");
+  });
+
   test("nobody is told what the film was directed to do", async () => {
     fakeServices({ heard: "New York has um more dogs called uh Fido than um uh Kevin" });
     const t = setup();

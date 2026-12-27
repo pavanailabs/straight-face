@@ -5,6 +5,7 @@
 import { LYING_FROM, type Reading } from "./tells";
 
 export type Nerve = "calm" | "uneasy" | "cracking";
+/** A single "um", or a pause you can hear, is already enough to stop being calm. */
 export const nerveOf = (wobble: number): Nerve => (wobble >= LYING_FROM ? "cracking" : wobble >= 25 ? "uneasy" : "calm");
 
 const PERFORMANCE: Record<Nerve, string> = {

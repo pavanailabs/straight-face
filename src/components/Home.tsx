@@ -67,7 +67,7 @@ export function Home() {
         <p className="hook">Lie to your friends in your own voice, with a raccoon’s face.</p>
         <p>
           {front?.filming
-            ? "Swear to something about New York, true or not. An animal says it on film in your voice, and every “um” shows on its face. Your friends vote, and the city’s own records expose you."
+            ? "Swear to something about New York, true or not. An animal says it on film in your voice, and one “um” is enough to make it sweat. Your friends vote, and the city’s own records expose you."
             : "Swear to something about New York, true or not. A joke lie detector marks every “um”, your friends vote, and the city’s own records expose you."}
         </p>
         <div className="actions">
