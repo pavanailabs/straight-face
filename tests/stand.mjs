@@ -50,6 +50,7 @@ const fits = async (page, what) => check(await page.evaluate(() => document.docu
 const ana = await device("Ana", { width: 390, height: 844 });
 await ana.goto(url);
 await snap(ana, "s0-home");
+check(await ana.getByRole("button", { name: "Speak and record your own lie" }).isVisible(), "the home page says where to speak");
 await ana.getByRole("button", { name: "Take the stand" }).click();
 await ana.getByText("That’s true. Make them doubt it.").waitFor();
 await fits(ana, "the claim page");

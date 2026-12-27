@@ -93,7 +93,7 @@ export function Lobby({ view, token }: RoomProps) {
           <button className="button" onClick={() => void share()}>Invite friends</button>
         </div>
         <p role="status" className="small">
-          {note || (view.isHost ? "Everyone plays on their own phone." : "Waiting for the host to start.")}
+          {note || (view.isHost ? "Everyone listens and votes on their own phone. After the game, each of you can record a lie." : "Waiting for the host to start.")}
         </p>
       </section>
     </main>

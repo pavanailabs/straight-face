@@ -10,6 +10,7 @@ import { Puppet } from "./Puppet";
 import { SelfPlaying } from "./Film";
 import { SoundButton } from "./Interview";
 import { Lineup } from "./Lineup";
+import { Choice } from "./Choice";
 
 // A taste of the game. The answers aren't here: you have to play for those.
 const TEASER: { character: CharacterId; line: string }[] = [
@@ -71,10 +72,14 @@ export function Home() {
             : "Swear to something about New York, true or not. A joke lie detector marks every “um”, your friends vote, and the city’s own records expose you."}
         </p>
         <div className="actions">
-          <button className="button primary" onClick={() => goToStand()}>Take the stand</button>
-          <button className="button" disabled={busy} onClick={() => void open("solo")}>Catch the liars</button>
+          <button className="button primary speak" onClick={() => goToStand()}>
+            <Choice name="Take the stand" what="Speak and record your own lie" mic />
+          </button>
+          <button className="button" disabled={busy} onClick={() => void open("solo")}>
+            <Choice name="Catch the liars" what="Just listen and vote" />
+          </button>
           <button className="button" aria-expanded={form === "host"} onClick={() => setForm(form === "host" ? "none" : "host")}>
-            Play with friends
+            <Choice name="Play with friends" what="Listen and vote together" />
           </button>
           <button className="button quiet" aria-expanded={form === "join"} onClick={() => setForm(form === "join" ? "none" : "join")}>
             I have a code

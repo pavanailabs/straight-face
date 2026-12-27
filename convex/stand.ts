@@ -362,6 +362,16 @@ export const keep = internalMutation({
 });
 
 /** A statement anyone can judge, for people who arrive alone. */
+/** Corrects the speaker's name on a statement. Run by hand, when its speaker asks. */
+export const rename = internalMutation({
+  args: { slug: v.string(), name: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { slug, name }) => {
+    const statement = (await bySlug(ctx, slug)) ?? fail("There is no such statement.");
+    await ctx.db.patch("statements", statement._id, { name: cleanName(name) });
+    return null;
+  },
+});
 export const example = query({
   args: {},
   returns: v.union(v.string(), v.null()),

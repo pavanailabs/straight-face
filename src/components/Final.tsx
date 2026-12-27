@@ -7,6 +7,7 @@ import type { RoomProps } from "../App";
 import { getToken, goHome, goToRoom, goToStand, goToStatement, linkTo, messageFrom, share } from "../lib/session";
 import { CAST } from "../lib/cast";
 import { Lineup } from "./Lineup";
+import { Choice } from "./Choice";
 
 // One verdict for each number right, and who delivers it.
 const RANKS: { title: string; character: CharacterId; line: string }[] = [
@@ -83,7 +84,9 @@ export function Final({ view, token }: RoomProps) {
           </ul>
         )}
         <div className="actions">
-          <button className="button primary" onClick={() => goToStand(party ? view.code : undefined)}>Now you take the stand</button>
+          <button className="button primary speak" onClick={() => goToStand(party ? view.code : undefined)}>
+            <Choice name="Now you take the stand" what={party ? "Record a lie, and this room votes on it" : "Speak and record your own lie"} mic />
+          </button>
           {(!party || view.isHost) && <button className="button" onClick={() => void again()}>Play again</button>}
           <button className="button quiet" onClick={() => void share(result, linkTo("")).then(setNote)}>Share your result</button>
           <button className="button quiet" onClick={goHome}>Leave</button>
