@@ -5,7 +5,7 @@
 - **What it does:** A party game about lying. Players swear out loud, in their own voice, to something about New York that may not be true, and a felt animal says it for them on film. The pauses and "um"s in their voice decide whether the puppet looks calm or panics. Friends watch the film and vote, then a SQL query over New York City open data shows the truth and the puppet reacts on film. A warm-up game has three animals to catch out first.
 - **Live app:** https://pavanailabs.github.io/straight-face/
 - **Repo:** https://github.com/pavanailabs/straight-face
-- **Frontend:** GitHub Pages
+- **Frontend:** Other (GitHub Pages)
 - **Convex deployment:** https://merry-crane-626.convex.cloud
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex, assemblyai, hedra
@@ -13,12 +13,12 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-27T05:39:08Z
+- **Last updated:** 2026-12-27T14:57:07Z
 
 ## Partner evidence
 
 - **Convex:** rooms, players, secret votes, scores and round timing. Every screen subscribes to one live query, scheduled functions close the vote and move on if the host leaves, crons delete old rooms and recordings, and the rate limiter component caps new rooms, recordings and films. Recordings and films sit in file storage, and films and votes appear live on everyone's screens as they arrive. A Node.js action shrinks each film before it's kept (`convex/schema.ts`, `convex/game.ts`, `convex/stand.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/shrink.ts`, `convex/convex.config.ts`, `src/App.tsx`)
-- **AssemblyAI:** writes down each player's recording with a time for every word, "um"s included, which is what the joke lie detector measures. Its voices speak all 36 warm-up lines, and read a claim out for players without a microphone (`convex/stand.ts`, `convex/studio.ts`, `convex/convex.config.ts`, `convex/content/cast.ts`, `convex/content/clips.ts`)
+- **AssemblyAI:** writes down each player's recording with a time for every word, "um"s included, which is what the joke lie detector measures. Its voices speak all 36 warm-up lines, and read a claim out for players without a microphone (`convex/stand.ts`, `shared/tells.ts`, `convex/studio.ts`, `convex/convex.config.ts`, `convex/content/cast.ts`, `convex/content/clips.ts`)
 - **Hedra:** films every player's statement from their own recording. What AssemblyAI heard decides which puppet the film starts from, calm or panicking. It also filmed the 36 warm-up lines and ten reactions to a verdict, and its image endpoint painted the 15 puppets. The server asks for each price first, refuses to pass a fixed total, waits when Hedra is busy and never orders the same film twice (`convex/studio.ts`, `convex/stand.ts`, `convex/shrink.ts`, `convex/content/cast.ts`, `shared/acting.ts`, `scripts/puppets.mjs`, `convex/content/clips.ts`)
 
 ## Log
@@ -186,3 +186,21 @@ recording step also opened partly scrolled down, which is fixed. All browser tes
 on this computer (`src/components/Help.tsx`, `src/components/Choice.tsx`,
 `src/components/Home.tsx`, `src/components/Stand.tsx`, `src/styles.css`, `tests/stand.mjs`,
 `tests/film.mjs`).
+
+### 2026-12-27 - b2b3800
+The game promises that one "um" makes the puppet sweat, and nothing had measured that. Wrote
+the test before running it: 12 claims, each said four ways (smoothly, with one "um", with one
+0.7-second pause, with one word said twice) by four computer voices with different accents,
+192 recordings in all, and the puppet each one should get is fixed in the script. A new
+internal function hears a recording exactly as the game does and reports the puppet, without
+filming or keeping anything. The unit tests pass. The test itself hasn't been run yet, so
+there's no result to report (`convex/measure.ts`, `convex/stand.ts`, `shared/acting.ts`,
+`scripts/um-test.mjs`, `tests/stand.test.ts`).
+
+### 2026-12-27 - 49d4362
+On a phone, the link to the example statement was small print below the bottom of the first
+screen. It's now a full-width button under "Take the stand", so a visitor can watch a film,
+vote and see the verdict without a microphone. Checked it in phone-sized and desktop
+windows, and the whole-game browser test still passes. The page also describes itself to
+readers without JavaScript (`src/components/Home.tsx`, `src/components/Choice.tsx`,
+`src/styles.css`, `index.html`).
