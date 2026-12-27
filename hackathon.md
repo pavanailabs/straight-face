@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-27T04:02:15Z
+- **Last updated:** 2026-12-27T04:45:46Z
 
 ## Partner evidence
 
@@ -163,3 +163,8 @@ Scoring a few sample sentences showed that a single "um", or even two, still got
 puppet, which wasn't what the game promised. Now any "um", or a pause long enough to hear,
 brings out the panicking one, and only a smooth answer keeps it calm (`convex/stand.ts`,
 `shared/acting.ts`, `tests/stand.test.ts`).
+
+### 2026-12-27 - e744715
+The home page now links to an example statement, so someone who arrives alone can watch a
+film, vote and see the verdict before recording anything. Opened it on the public site as a
+new visitor and its film played to the end (`src/components/Home.tsx`, `convex/stand.ts`).
