@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-27T04:45:46Z
+- **Last updated:** 2026-12-27T05:11:36Z
 
 ## Partner evidence
 
@@ -168,3 +168,10 @@ brings out the panicking one, and only a smooth answer keeps it calm (`convex/st
 The home page now links to an example statement, so someone who arrives alone can watch a
 film, vote and see the verdict before recording anything. Opened it on the public site as a
 new visitor and its film played to the end (`src/components/Home.tsx`, `convex/stand.ts`).
+
+### 2026-12-27 - 7947bce
+Films cost real money, so a busy day could have used up the budget before a judge tried the
+game. Part of it is now set aside for a separate judges' link, with its own daily limit, and
+everyone else gets up to five films a day from the rest. Opened that link on the public site,
+made a statement, and its film was paid for from the judges' share (`convex/stand.ts`,
+`convex/studio.ts`, `convex/limits.ts`, `src/lib/session.ts`, `tests/stand.test.ts`).
