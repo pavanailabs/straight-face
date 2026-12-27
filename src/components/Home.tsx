@@ -96,7 +96,7 @@ export function Home() {
         )}
         <p className="error" role="alert">{error}</p>
         <p className="small">
-          Free, no sign-up. {example && <button className="link" onClick={() => goToStatement(example)}>Try somebody else’s first</button>}
+          Free, no sign-up. {example && <button className="link" onClick={() => goToStatement(example)}>Watch an example first</button>}
         </p>
       </section>
     </main>
