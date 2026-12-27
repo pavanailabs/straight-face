@@ -77,6 +77,12 @@ export function Home() {
           <button className="button primary speak" onClick={() => goToStand()}>
             <Choice name="Take the stand" what="Speak and record your own lie" mic />
           </button>
+          {/* The whole game in half a minute, for anyone who'd rather not speak yet. */}
+          {example && (
+            <button className="button speak watch" onClick={() => goToStatement(example)}>
+              <Choice name="Watch an example first" what="See a film, vote, get the verdict. No microphone" play />
+            </button>
+          )}
           <button className="button" disabled={busy} onClick={() => void open("solo")}>
             <Choice name="Catch the liars" what="Just listen and vote" />
           </button>
@@ -103,7 +109,7 @@ export function Home() {
         )}
         <p className="error" role="alert">{error}</p>
         <p className="small">
-          Free, no sign-up. {example && <button className="link" onClick={() => goToStatement(example)}>Watch an example first</button>}
+          Free, no sign-up.
           {isJudge() && " You came through the judges’ link, so films are set aside for you."}
         </p>
       </section>
