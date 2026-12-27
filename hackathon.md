@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** AssemblyAI universal-3-6-pro (speech to text) and AssemblyAI text-to-speech voices; hedra-avatar (films) and nano-banana-2.1 (puppet pictures), both through the Hedra API
 - **Started:** 2026-12-25T10:05:57Z
-- **Last updated:** 2026-12-26T18:48:57Z
+- **Last updated:** 2026-12-27T03:59:28Z
 
 ## Partner evidence
 
@@ -149,3 +149,11 @@ lying, the calm pigeon was lying too, and the panicking cat was telling the trut
 `convex/content/cast.ts`, `scripts/puppets.mjs`, `scripts/save-clips.mjs`,
 `src/components/Film.tsx`, `src/components/Puppet.tsx`, `src/components/Statement.tsx`,
 `tests/film.mjs`, `tests/stand.test.ts`, `tests/studio.test.ts`).
+
+### 2026-12-27 - 2c7d120
+Checked the film version on the public site. The game, statement and recorded-line tests
+passed there, and the films also played in Safari's engine set up as an iPhone. That run is
+why the game now downloads a film before offering to play it. Measuring all six rounds
+showed one with a voting card below the edge of a small phone, so the photographs there are
+shorter. The film version hasn't been tried on a real phone yet (`src/components/Statement.tsx`,
+`src/styles.css`, `tests/clips.mjs`, `tests/stand.test.ts`).
