@@ -7,6 +7,8 @@ import schema from "../convex/schema";
 import { PLAYER_LIMIT_USD, toWav } from "../convex/studio";
 
 const modules = import.meta.glob("../convex/**/*.ts");
+// Shrinking a film needs a real one. Without the tool, the server keeps the film as it is.
+vi.mock("@ffmpeg-installer/ffmpeg", () => ({ default: { path: "/no-such-tool" } }));
 const ANA = "ana-ana-ana-ana-ana";
 const BEN = "ben-ben-ben-ben-ben";
 const CAT = "cat-cat-cat-cat-cat";

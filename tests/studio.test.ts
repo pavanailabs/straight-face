@@ -7,6 +7,8 @@ import schema from "../convex/schema";
 import { SPEND_LIMIT_USD, toWav } from "../convex/studio";
 
 const modules = import.meta.glob("../convex/**/*.ts");
+// Shrinking a film needs a real one. Without the tool, the server keeps the film as it is.
+vi.mock("@ffmpeg-installer/ffmpeg", () => ({ default: { path: "/no-such-tool" } }));
 const KEY = "dog-names/doug/line";
 
 // Stand-ins for both services, so tests never spend anything.
