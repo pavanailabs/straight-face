@@ -6,9 +6,47 @@
 
 You swear out loud to something about New York that may not be true. A felt raccoon says it for you on film, in your own voice, and one "um" is enough to make him sweat. Your friends watch the film and vote. Then a SQL query over the city's own records exposes you, and the raccoon takes the verdict badly.
 
-**[Play it](https://pavanailabs.github.io/straight-face/)** · [Watch the 64-second video](https://youtu.be/0P8X9rLEDh8) · [Build log](hackathon.md) · [How it's built](#how-it-is-built)
+**[Play it](https://pavanailabs.github.io/straight-face/)** · [Watch the 64-second video](https://youtu.be/0P8X9rLEDh8) · [The "um" test](docs/um-test.md) · [Build log](hackathon.md) · [How it's built](#how-it-is-built)
 
 Built in week 2 of [Build Break](https://buildbreak.sh), on [Convex](https://www.convex.dev), [AssemblyAI](https://www.assemblyai.com) and [Hedra](https://www.hedra.com). It's free and there's no sign-up.
+
+## The same sentence, twice
+
+![Two films side by side of the same felt raccoon saying the same sentence. On the left, "New York has more dogs called Fido than Kevin", said smoothly: a calm raccoon with a neat toupee and moustache, and a row of evenly spaced blocks for the words AssemblyAI heard. On the right, "New York has more dogs called, um, Fido than Kevin": a sweating raccoon with wide eyes, a ruffled toupee and a moustache coming unstuck. Its row of blocks has one red block for the "um" and a gap marked 0.5 seconds after it.](docs/same-sentence.gif)
+
+The live game made both films on 27 December 2026. It's the same claim in the same computer voice, sent through the same public function a player's browser calls. The only difference is one "um".
+
+| | Said smoothly | Said with one "um" |
+| --- | --- | --- |
+| What AssemblyAI heard | New York has more dogs called Fido than Kevin. | New York has more dogs called, um, Fido than Kevin. |
+| What the game's rules marked | nothing | the "um", and a 0.49-second pause after it |
+| Wobble, from 0 to 100 | 8, where everyone starts | 44 |
+| The puppet Hedra filmed | calm | panicking |
+| From sending the recording to a finished film | 31 seconds | 29 seconds |
+| What the film cost | 8 cents | 11 cents |
+
+Neither run was told whether the claim is true. What changed between them is the picture the film starts from and the stage directions sent with it, and the "um" chose both.
+
+## One "um" is enough, measured
+
+The game promises that one "um" brings out the panicking puppet, and that only a smooth answer keeps the calm one. A pause you can hear, or a word said twice, should do the same. So the promise was tested: 12 claims, each said four ways, by four computer voices with different accents. That's 192 recordings. The puppet each one should get was [committed](https://github.com/pavanailabs/straight-face/commit/b2b3800) before any of them was sent.
+
+Each recording took the same two steps as a player's. AssemblyAI wrote it down with a time for every word, and the game's own rules picked the puppet.
+
+| How it was said | Recordings | Got the puppet the game promises |
+| --- | ---: | ---: |
+| Smoothly | 48 | 48 |
+| With one "um" | 48 | 48 |
+| With one 0.7-second pause | 48 | 47 |
+| With one word said twice | 48 | 43 |
+| **All of them** | **192** | **186** |
+
+The six misses:
+
+- **Five were "than, than".** AssemblyAI wrote the word down once, so the game had nothing to mark. Every "more, more" was caught, 24 of 24.
+- **One was a pause.** The word times left less than 0.35 seconds between the two words, which is the game's limit. Two more pauses only just made it, with a score of 25, exactly where the panicking puppet starts.
+
+These were computer voices and clean files. People mumble and phones add noise, and neither was measured. [Every recording, and what was heard](docs/um-test.md) · [The test](scripts/um-test.mjs)
 
 ## Try it in a minute, without a microphone
 
@@ -22,7 +60,7 @@ Then tap **Take the stand** and say your own. If you'd rather not speak, **Let D
 ## The short version
 
 - **You lie in your own voice.** The film is your recording, word for word, coming out of a puppet.
-- **How you say it decides how he acts.** AssemblyAI writes down every word with its time, "um"s included. One "um", or one pause you can hear, and Hedra films the panicking puppet instead of the calm one.
+- **How you say it decides how he acts.** AssemblyAI writes down every word with its time, "um"s included. One "um", or one pause you can hear, and Hedra films the panicking puppet instead of the calm one. In a test of 192 recordings, 186 got the puppet the game promises.
 - **The puppet is never told the truth.** It only follows your voice. So a nervous honest person looks guilty and a smooth liar gets away with it, which is the game.
 - **Nobody has to be the judge.** Every claim is "more of this than of that", and one SQL query over New York City's open data settles it, in SQLite, in each player's own browser.
 - **Friends see it live.** The film, and then each vote, appear on everyone's screen as they arrive. The answer is only sent to people who have already voted.
@@ -80,7 +118,7 @@ The lie detector is a joke, and the game says so. The pauses and "um"s are reall
 
 ### What keeps it from running up a bill
 
-A film costs about 14 cents, and there are no accounts, so the server is strict ([convex/studio.ts](convex/studio.ts), [convex/limits.ts](convex/limits.ts)):
+A film costs about 13 cents, and there are no accounts, so the server is strict ([convex/studio.ts](convex/studio.ts), [convex/limits.ts](convex/limits.ts)):
 
 - It asks Hedra for each film's price before ordering, and refuses any order that would take the total past $19.
 - Players' films get $10.50 of that. $5.50 of it is kept back for people who arrive through the judges' link, so a busy day can't leave a judge with no film.
@@ -112,11 +150,12 @@ All of this is from the live server and the build log, as of 27 December 2026.
 
 | | |
 | --- | --- |
-| Statements filmed by the live game | 8, each ready 22 to 29 seconds after it was ordered |
-| What one of those films cost | 14 cents on average |
+| Statements filmed by the live game | 10, each ready 22 to 29 seconds after it was ordered |
+| What one of those films cost | 13 cents on average |
 | Warm-up lines and reactions on film | 46 |
 | Puppets painted | 15, about 8 cents each |
-| Paid to Hedra for everything | $9.13 |
+| Paid to Hedra for everything | $9.32 |
+| The "um" test | 186 of 192 recordings got the puppet the game promises ([results](docs/um-test.md)) |
 | Tests | 68, with pretend partners (`npm test`) |
 | Claims in the warm-up game checked against the data | 18 queries, 6 of 6 rounds pass (`npm run check:rounds`) |
 | Browser tests | 4: a whole game alone and with two players, a statement from recording to verdict, a film's whole journey, and the recorded lines |
@@ -125,8 +164,8 @@ All of this is from the live server and the build log, as of 27 December 2026.
 
 ## What it can't do yet
 
-- **The "um" promise hasn't been measured yet.** The test is written, and the puppet each of its 192 recordings should get was committed before any was sent ([scripts/um-test.mjs](scripts/um-test.mjs)). It hasn't been run.
-- **Most testing used computer voices.** People are messier than that, and a noisy room or a cheap microphone hasn't been tried at all.
+- **The "um" test used computer voices and clean files.** People are messier than that, and a noisy room or a cheap microphone hasn't been measured at all.
+- **A word said twice is the weakest tell.** 5 of 48 were written down only once, so the puppet stayed calm.
 - **The newest recording screens haven't been tried on a real phone.** They pass the browser tests in phone-sized windows on a computer.
 - **Films are rationed.** A few a day, for the reasons above. After that the photograph speaks.
 - **Three topics, one shape of claim.** Dog names, restaurants and street trees, always "more of this than of that".
