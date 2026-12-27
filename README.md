@@ -166,7 +166,7 @@ All of this is from the live server and the build log, as of 27 December 2026.
 
 - **The "um" test used computer voices and clean files.** People are messier than that, and a noisy room or a cheap microphone hasn't been measured at all.
 - **A word said twice is the weakest tell.** 5 of 48 were written down only once, so the puppet stayed calm.
-- **The newest recording screens haven't been tried on a real phone.** They pass the browser tests in phone-sized windows on a computer.
+- **It has been tried on very few real phones.** Most phones and browsers are covered only by browser tests in phone-sized windows on a computer.
 - **Films are rationed.** A few a day, for the reasons above. After that the photograph speaks.
 - **Three topics, one shape of claim.** Dog names, restaurants and street trees, always "more of this than of that".
 - **English only.**
