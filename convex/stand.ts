@@ -1,13 +1,13 @@
 // "Take the stand": a player says a claim out loud, true or not, and friends with the link
 // vote on it. AssemblyAI writes down exactly how it was said, hesitations included.
 import { ConvexError, v } from "convex/values";
-import { directionFor } from "../shared/acting";
+import { directionFor, nerveOf } from "../shared/acting";
 import { sentenceFor } from "../shared/claims";
 import { LYING_FROM, readTells, type HeardWord } from "../shared/tells";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { CASTING, REACTIONS, reactionKey, spokenLine } from "./content/cast";
+import { CASTING, REACTIONS, puppet, reactionKey, spokenLine } from "./content/cast";
 import { CLIPS } from "./content/clips";
 import { countOf } from "./content/records";
 import { limits } from "./limits";
@@ -250,7 +250,7 @@ async function startFilm(ctx: MutationCtx, statement: Doc<"statements">, audio: 
     kind: "player",
     key: `player/${statement._id}`,
     status: "spoken",
-    portrait: `${statement.character}-straight`,
+    portrait: puppet(statement.character, nerveOf(reading.wobble) === "cracking" ? "cracking" : "calm"),
     direction: directionFor(CASTING[statement.character].look, reading),
     filmMs: Math.min(audioMs, Math.round(words[words.length - 1].end) + 600),
     audio,

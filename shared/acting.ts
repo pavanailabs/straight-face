@@ -1,5 +1,7 @@
-// Turns how somebody spoke into stage directions for the film. It only ever gets the tells,
-// never the truth, so a face can look guilty without giving the answer away.
+// Turns how somebody spoke into a performance. The nerve picks which puppet Hedra films, because
+// in our screen tests the face it starts from mattered far more than the written directions.
+// This only ever gets the tells, never the truth, so a face can look guilty without giving the
+// answer away.
 import { LYING_FROM, type Reading } from "./tells";
 
 export type Nerve = "calm" | "uneasy" | "cracking";

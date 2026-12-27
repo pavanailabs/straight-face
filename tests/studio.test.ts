@@ -1,7 +1,7 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../convex/_generated/api";
-import { CASTING, lineKey, spokenLine } from "../convex/content/cast";
+import { CASTING, lineKey, puppet, spokenLine } from "../convex/content/cast";
 import { ROUNDS } from "../convex/content/rounds";
 import schema from "../convex/schema";
 import { SPEND_LIMIT_USD, toWav } from "../convex/studio";
@@ -41,7 +41,7 @@ function fakeServices({ cost = 0.2, jobs = ["IN_PROGRESS", "COMPLETED"] }: { cos
 async function studio() {
   const t = convexTest(schema, modules);
   const output = await t.run((ctx) => ctx.storage.store(new Blob(["png"])));
-  await t.mutation(internal.studio.addPortrait, { name: "doug-straight", output });
+  await t.mutation(internal.studio.addPortrait, { name: puppet("doug", "calm"), output });
   return t;
 }
 const newest = async (t: Awaited<ReturnType<typeof studio>>) => (await t.query(internal.studio.takes, {})).takes[0];
@@ -75,7 +75,7 @@ describe("the studio", () => {
     const { sent } = fakeServices();
     const t = await studio();
     const audio = await t.run((ctx) => ctx.storage.store(new Blob(["wav"])));
-    await t.mutation(internal.studio.screenTest, { name: "doug-calm", portrait: "doug-straight", direction: "Relaxed.", audio, filmMs: 4000 });
+    await t.mutation(internal.studio.screenTest, { name: "doug-calm", portrait: "doug-puppet", direction: "Relaxed.", audio, filmMs: 4000 });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await newest(t)).toMatchObject({ kind: "test", status: "done", costUsd: 0.2, readyAt: Date.parse("2026-12-27T10:00:00Z") });
     expect(sent()).toBe(1);
@@ -121,12 +121,12 @@ describe("the studio", () => {
     expect((await newest(t)).error).toContain("npx convex env set ASSEMBLYAI_API_KEY");
   });
 
-  test("every line has a voice, and only caught liars get the caught portrait", () => {
+  test("every line has a voice, and only caught liars get the caught puppet", () => {
     for (const round of ROUNDS) {
       for (const claim of round.claims) {
         expect(CASTING[claim.character].voice).toMatch(/^aai-/);
-        expect(spokenLine(lineKey(round.id, claim.character, "line")).portrait).toBe(`${claim.character}-straight`);
-        expect(spokenLine(lineKey(round.id, claim.character, "quip")).portrait).toBe(`${claim.character}-${claim.isTrue ? "straight" : "caught"}`);
+        expect(spokenLine(lineKey(round.id, claim.character, "line")).portrait).toBe(puppet(claim.character, "calm"));
+        expect(spokenLine(lineKey(round.id, claim.character, "quip")).portrait).toBe(puppet(claim.character, claim.isTrue ? "calm" : "caught"));
       }
     }
   });

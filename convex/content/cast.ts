@@ -31,6 +31,10 @@ export const CASTING: Record<CharacterId, { voice: string; look: string; directi
   },
 };
 
+/** The three puppets of every suspect. scripts/puppets.mjs says how each was made. */
+export type Pose = "calm" | "cracking" | "caught";
+export const puppet = (character: CharacterId, pose: Pose) => `${character}-puppet${pose === "calm" ? "" : `-${pose}`}`;
+
 /** What each suspect says when the records are in, once a player has spoken through them. */
 export const REACTIONS: Record<CharacterId, { caught: string; honest: string }> = {
   vinnie: { caught: "I want a lawyer. And some bread. Mostly the bread.", honest: "First time for everything. Don't tell my mother." },
@@ -51,13 +55,13 @@ export function spokenLine(key: string): { character: CharacterId; text: string;
   const [roundId, character, part] = key.split("/");
   if (roundId === "reaction" && character in REACTIONS && (part === "caught" || part === "honest")) {
     const who = character as CharacterId;
-    return { character: who, text: REACTIONS[who][part], portrait: `${who}-${part === "caught" ? "caught" : "straight"}`, direction: `${CASTING[who].look} ${HOW_THEY_TAKE_IT[part]} The camera is fixed and the background does not change.` };
+    return { character: who, text: REACTIONS[who][part], portrait: puppet(who, part === "caught" ? "caught" : "calm"), direction: `${CASTING[who].look} ${HOW_THEY_TAKE_IT[part]} The camera is fixed and the background does not change.` };
   }
   const claim = ROUNDS.find((r) => r.id === roundId)?.claims.find((c) => c.character === character);
   if (!claim || (part !== "line" && part !== "quip")) throw new Error(`No such line: ${key}`);
   // Only liars look caught, and only once the truth is out.
-  const pose = part === "quip" && !claim.isTrue ? "caught" : "straight";
-  return { character: claim.character, text: claim[part], portrait: `${claim.character}-${pose}`, direction: CASTING[claim.character].direction };
+  const pose = part === "quip" && !claim.isTrue ? "caught" : "calm";
+  return { character: claim.character, text: claim[part], portrait: puppet(claim.character, pose), direction: CASTING[claim.character].direction };
 }
 
 export const reactionKey = (character: CharacterId, isTrue: boolean) => `reaction/${character}/${isTrue ? "honest" : "caught"}`;

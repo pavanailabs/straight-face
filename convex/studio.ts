@@ -163,6 +163,21 @@ export const paint = internalAction({
   },
 });
 
+/** Keeps a finished file. Films are made smaller first, and kept as they are if that goes wrong. */
+async function keepOutput(ctx: ActionCtx, url: string, isFilm: boolean): Promise<Id<"_storage">> {
+  if (isFilm) {
+    try {
+      return await ctx.runAction(internal.shrink.keep, { url });
+    } catch (e) {
+      console.error(`Couldn't shrink a film: ${(e as Error).message}`);
+    }
+  }
+  // A signed link on another host: the key must not go with it.
+  const file = await fetch(url);
+  if (!file.ok) throw new Error(`Download failed: ${file.status}`);
+  return await ctx.storage.store(await file.blob());
+}
+
 export const check = internalAction({
   args: { takeId: v.id("takes"), tries: v.number() },
   handler: async (ctx, { takeId, tries }) => {
@@ -182,12 +197,9 @@ export const check = internalAction({
         throw new Error(`Hedra couldn't make it: ${JSON.stringify(job.error ?? output?.error).slice(0, 400)}`);
       }
       if (!output?.url) throw new Error("Hedra finished without a file.");
-      // A signed link on another host: the key must not go with it.
-      const file = await fetch(output.url);
-      if (!file.ok) throw new Error(`Download failed: ${file.status}`);
       // A player can delete their statement while it's being filmed.
       if (take.kind === "player" && !take.audio) return;
-      const saved = await ctx.storage.store(await file.blob());
+      const saved = await keepOutput(ctx, output.url, take.kind !== "portrait");
       await ctx.runMutation(internal.studio.save, { takeId, fields: { status: "done", output: saved, doneAt: Date.now() } });
     });
   },

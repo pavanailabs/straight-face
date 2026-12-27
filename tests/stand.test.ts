@@ -2,6 +2,7 @@ import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
+import { puppet } from "../convex/content/cast";
 import schema from "../convex/schema";
 import { PLAYER_LIMIT_USD, toWav } from "../convex/studio";
 
@@ -142,8 +143,10 @@ describe("taking the stand", () => {
 
 describe("films and forgetting", () => {
   async function withPortrait(t: T) {
-    const output = await t.run((ctx) => ctx.storage.store(new Blob(["png"])));
-    await t.mutation(internal.studio.addPortrait, { name: "doug-straight", output });
+    for (const pose of ["calm", "cracking"] as const) {
+      const output = await t.run((ctx) => ctx.storage.store(new Blob([pose])));
+      await t.mutation(internal.studio.addPortrait, { name: puppet("doug", pose), output });
+    }
   }
   const filmsOrdered = (calls: string[]) => calls.filter((url) => url.endsWith("/models/hedra-avatar")).length;
 
@@ -169,6 +172,9 @@ describe("films and forgetting", () => {
     await testify(t, TRUE_CLAIM, BEN);
     expect(shaky.directions[0]).toContain("panicking");
     expect(shaky.directions[1]).toBe(shaky.directions[0]);
+    // Nerves pick the puppet too, whoever was lying.
+    const { takes } = await t.query(internal.studio.takes, {});
+    expect(takes.filter((x) => x.kind === "player").map((x) => x.portrait).reverse()).toEqual(["doug-puppet", "doug-puppet", "doug-puppet-cracking", "doug-puppet-cracking"]);
     expect([...smooth.directions, ...shaky.directions].join(" ")).not.toMatch(/\b(lie|lying|liar|true|truth|honest)\b/i);
   });
 
@@ -207,7 +213,8 @@ describe("films and forgetting", () => {
     await t.mutation(api.stand.remove, { slug, token: ANA });
     expect(await t.query(api.stand.view, { slug, token: ANA })).toBeNull();
     const left = await t.run(async (ctx) => ({ files: await ctx.db.system.query("_storage").collect(), verdicts: await ctx.db.query("verdicts").collect(), takes: await ctx.db.query("takes").collect() }));
-    expect(left.files).toHaveLength(1);
+    // Only the two puppets are left.
+    expect(left.files).toHaveLength(2);
     expect(left.verdicts).toHaveLength(0);
     expect(left.takes.find((x) => x.kind === "player")).toMatchObject({ costUsd: 0.15 });
   });
