@@ -6,6 +6,7 @@ import { lineLengthMs } from "../../shared/timeline";
 import type { RoomProps, View } from "../App";
 import { getName, messageFrom, saveName } from "../lib/session";
 import { Lineup } from "./Lineup";
+import { Help } from "./Help";
 
 const WAITING: { character: CharacterId; line: string }[] = [
   { character: "biscuit", line: "Take your time. I live here." },
@@ -79,6 +80,7 @@ export function Lobby({ view, token }: RoomProps) {
   }
   return (
     <main className="home">
+      <Help />
       <WaitingRoom />
       <section className="pitch">
         <p className="label">Room code</p>

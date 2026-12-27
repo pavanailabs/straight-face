@@ -50,14 +50,14 @@ await ana.getByRole("button", { name: "Take the stand" }).click();
 await ana.getByRole("button", { name: "Swap" }).click();
 await ana.getByText("That’s a lie. Keep a straight face.").waitFor();
 await ana.getByLabel("Your name").fill("Ana");
-await ana.getByRole("button", { name: "Take the stand" }).click();
+await ana.getByRole("button", { name: "Next: say it" }).click();
 await ana.getByText("to Hedra, which films").waitFor();
 check(true, "the player is told about Hedra before recording");
 await snap(ana, "f1-ready");
 await ana.getByRole("button", { name: "Start talking" }).click();
 await ana.waitForTimeout(2500);
 await ana.getByRole("button", { name: "I’m done" }).click();
-await ana.getByRole("button", { name: "Swear to it" }).click();
+await ana.getByRole("button", { name: "Use this recording" }).click();
 await ana.waitForURL(/#\/s\/[a-z0-9]{14}$/);
 await ana.getByText("Let’s try that again.").waitFor();
 convex("run", "stand:finish", JSON.stringify({ statementId: newest("statements")._id, words: WORDS, audioMs: 6400 }));
@@ -66,7 +66,7 @@ await ana.getByRole("heading", { name: "You lied to the court" }).waitFor();
 // The pretend key is refused, so from here the film is played by this test.
 const take = newest("takes");
 check(take.kind === "player" && take.direction.includes("panicking"), "a shaky statement gets a nervous performance");
-save(take._id, { status: "spoken", readyAt: Date.now() + 42_000 });
+save(take._id, { status: "spoken", sentAt: Date.now(), readyAt: Date.now() + 42_000 });
 await ana.getByText("is being filmed saying it in your voice").waitFor();
 await snap(ana, "f2-speaker-waiting");
 

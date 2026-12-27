@@ -11,6 +11,7 @@ import { SelfPlaying } from "./Film";
 import { SoundButton } from "./Interview";
 import { Lineup } from "./Lineup";
 import { Choice } from "./Choice";
+import { Help } from "./Help";
 
 // A taste of the game. The answers aren't here: you have to play for those.
 const TEASER: { character: CharacterId; line: string }[] = [
@@ -62,6 +63,7 @@ export function Home() {
 
   return (
     <main className="home">
+      <Help />
       {front?.film ? <Opening {...front.film} quiet={busy} /> : <Lineup cast={TEASER} speaker={speaker} progress={progress} />}
       <section className="pitch">
         <h1>Straight Face</h1>
@@ -79,7 +81,7 @@ export function Home() {
             <Choice name="Catch the liars" what="Just listen and vote" />
           </button>
           <button className="button" aria-expanded={form === "host"} onClick={() => setForm(form === "host" ? "none" : "host")}>
-            <Choice name="Play with friends" what="Listen and vote together" />
+            <Choice name="Play with friends" what="Vote together" />
           </button>
           <button className="button quiet" aria-expanded={form === "join"} onClick={() => setForm(form === "join" ? "none" : "join")}>
             I have a code

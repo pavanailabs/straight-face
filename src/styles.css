@@ -315,3 +315,32 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 @keyframes roll { to { background-position: -70.6px 0; } }
 @keyframes stamp { from { transform: scale(2.4); opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
+
+/* Help, and where you are in the three steps of a recording */
+.step { font-weight: 700; font-size: 0.92rem; color: var(--yellow); }
+.home { position: relative; }
+.home > .help-button { position: absolute; z-index: 5; top: 10px; right: 12px; color: var(--paper); }
+.topbar .help-button { color: inherit; }
+.help { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
+.help::backdrop { background: rgb(12 11 26 / 0.72); }
+.help-page { padding: 0 20px 24px; }
+.help header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 10px; background: var(--paper); }
+.help h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.6rem; }
+.help h3 { margin: 22px 0 4px; font-size: 1.1rem; }
+.help header .button { background: var(--ink); color: var(--paper); }
+.help .steps { margin: 6px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 14px; }
+.help .steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+.help .steps li::before { content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--yellow); font-weight: 700; }
+.help .steps b { display: block; }
+.help details { border-top: 1px solid rgb(23 22 43 / 0.16); }
+.help summary { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; cursor: pointer; text-decoration: none; list-style: none; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: "+"; font-size: 1.4rem; font-weight: 500; }
+.help details[open] summary::after { content: "–"; }
+.help details p { margin: 0 0 16px; line-height: 1.5; }
+.lead { margin-top: 6px; }
+@media (max-width: 480px) {
+  .pitch .actions { width: 100%; }
+  .pitch .actions > .button:has(small):not(.speak) { flex: 1 1 40%; padding-inline: 10px; }
+  .tabs button { flex: 1 1 auto; padding-inline: 10px; }
+}

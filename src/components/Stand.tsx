@@ -12,6 +12,8 @@ import { CAST } from "../lib/cast";
 import { Puppet } from "./Puppet";
 import { Polygraph } from "./Polygraph";
 import { Bars } from "./Reveal";
+import { Choice } from "./Choice";
+import { Help } from "./Help";
 
 export const LIMIT_MS = 10_000;
 const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
@@ -46,9 +48,14 @@ export function Stand({ roomCode }: { roomCode?: string }) {
           event.preventDefault();
           saveName(name);
           setReady(true);
+          window.scrollTo(0, 0);
         }}
       >
-        <h1>Make a claim</h1>
+        <div>
+          <p className="step">Step 1 of 3</p>
+          <h1>Make a claim</h1>
+          <p className="lead">Change the names until you like it. It can be true or a lie.</p>
+        </div>
         <div className="tabs" role="group" aria-label="What it's about">
           {Object.values(TOPICS).map(({ id, label }) => (
             <button type="button" key={id} aria-pressed={claim.topic === id} onClick={() => setClaim(deal(id))}>{label}</button>
@@ -66,7 +73,7 @@ export function Stand({ roomCode }: { roomCode?: string }) {
         {claim.topic === "dogs" && <p className="small">Try your own name. Every name given to at least five licensed dogs is in here.</p>}
 
         <section className={`secret claim ${usable ? (isTrue ? "true" : "false") : ""}`} aria-live="polite">
-          <p className="secret-head"><b>For your eyes only</b></p>
+          <p className="secret-head"><b>Only you can see this</b></p>
           {unknown && <p>{claim.topic === "dogs" ? `Fewer than five dogs in New York are called ${unknown}. Try another name.` : `The city has no record of “${unknown}”. Pick one from the list.`}</p>}
           {equal && <p>Exactly the same number of each. Change one of them.</p>}
           {!counts && <p>Checking the records…</p>}
@@ -90,7 +97,7 @@ export function Stand({ roomCode }: { roomCode?: string }) {
         </fieldset>
         <div className="sign">
           <label>Your name<input value={name} maxLength={16} autoComplete="nickname" onChange={(e) => setName(e.target.value)} required /></label>
-          <button className="button primary" disabled={!usable}>Take the stand</button>
+          <button className="button primary" disabled={!usable}>Next: say it</button>
         </div>
       </form>
     </main>
@@ -102,6 +109,7 @@ function StandHeader({ roomCode }: { roomCode?: string }) {
     <header className="topbar">
       <button className="wordmark" onClick={goHome} aria-label="Straight Face, go to the start">Straight Face</button>
       {roomCode && <button className="sound-toggle" onClick={() => goToRoom(roomCode)}>Back to room {roomCode}</button>}
+      <Help />
     </header>
   );
 }
@@ -175,7 +183,7 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
       recorder.current = await record((level) => setLevels((all) => [...all, Math.min(1, level * 7)]));
       setState("recording");
     } catch {
-      setProblem(`Your browser didn't let us use the microphone. Allow it and try again, or let ${who} read it out.`);
+      setProblem(`Your browser didn't let us use the microphone. Allow it and try again. If you opened this inside another app, open it in Safari or Chrome. Or let ${who} read it out.`);
       setState("waiting");
     }
   }
@@ -201,17 +209,18 @@ function Testimony({ claim, character, name, roomCode, back }: TestimonyProps) {
       <section className="stage recording">
         <Booth character={character} mood={recording || at !== null ? "talking" : "idle"} open={level} label={who} />
         <div className="testimony">
-          <p className="cue"><span>Say this, in your own words:</span> {sentenceFor(claim)}</p>
+          <p className="step">Step 2 of 3</p>
+          <p className="cue"><span>{state === "recorded" || state === "sending" ? "Happy with it?" : "Say this out loud, in your own words:"}</span> {sentenceFor(claim)}</p>
           {filming && state === "waiting" && <p className="small">{who} acts it out on film. Say “um” or stop to think, and it shows on that face.</p>}
           <Polygraph levels={take ? take.voice.levels : levels} totalMs={take ? take.voice.sound.duration * 1000 : LIMIT_MS} ms={take ? (at ?? Infinity) : Infinity} />
           <div className="actions">
-            {(state === "waiting" || state === "asking") && <button className="button primary big" disabled={state === "asking"} onClick={() => void start()}>Start talking</button>}
+            {(state === "waiting" || state === "asking") && <button className="button primary big speak" disabled={state === "asking"} onClick={() => void start()}><Choice name="Start talking" what="Up to ten seconds" mic /></button>}
             {recording && <button className="button stop big" onClick={() => void finish()}>I’m done</button>}
             {(state === "recorded" || state === "sending") && take && (
               <>
-                <button className="button primary big" disabled={state === "sending"} onClick={() => void send(take.wav)}>{state === "sending" ? "Swearing you in…" : "Swear to it"}</button>
-                <button className="button" disabled={state === "sending"} onClick={playback.start}>Hear it</button>
-                <button className="button quiet" disabled={state === "sending"} onClick={() => void start()}>Again</button>
+                <button className="button primary big" disabled={state === "sending"} onClick={() => void send(take.wav)}>{state === "sending" ? "Sending…" : "Use this recording"}</button>
+                <button className="button" disabled={state === "sending"} onClick={playback.start}>Play it back</button>
+                <button className="button quiet" disabled={state === "sending"} onClick={() => void start()}>Record again</button>
               </>
             )}
           </div>

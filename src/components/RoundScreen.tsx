@@ -11,6 +11,7 @@ import { toggleSound } from "../lib/sound";
 import { Interview, SoundButton } from "./Interview";
 import { Lineup } from "./Lineup";
 import { Bars, Evidence, useReveal } from "./Reveal";
+import { Help } from "./Help";
 
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -73,6 +74,7 @@ export function RoundScreen({ view, token, offset }: RoomProps & { offset: numbe
         <span>Round {view.roundIndex + 1} of {view.roundCount}</span>
         {hasClips && <button className="sound-toggle" onClick={toggleSound}><SoundButton /></button>}
         <span className="score">{party ? `${me.score} points` : `${me.right} right`}</span>
+        <Help />
       </header>
       <p className="topic">{round.topic}</p>
       {talking ? (

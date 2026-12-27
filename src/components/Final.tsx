@@ -8,6 +8,7 @@ import { getToken, goHome, goToRoom, goToStand, goToStatement, linkTo, messageFr
 import { CAST } from "../lib/cast";
 import { Lineup } from "./Lineup";
 import { Choice } from "./Choice";
+import { Help } from "./Help";
 
 // One verdict for each number right, and who delivers it.
 const RANKS: { title: string; character: CharacterId; line: string }[] = [
@@ -58,6 +59,7 @@ export function Final({ view, token }: RoomProps) {
   const onTheStand = useQuery(api.stand.inRoom, party ? { code: view.code, token } : "skip") ?? [];
   return (
     <main className="home">
+      <Help />
       <Lineup cast={cast} speaker={spoken > 0 ? 1 : null} progress={Math.min(1, spoken)} />
       <section className="pitch">
         <p className="label">{party ? "Final scores" : "Your result"}</p>

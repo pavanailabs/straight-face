@@ -15,6 +15,7 @@ import { Puppet, puppetPicture } from "./Puppet";
 import { InMakeUp, SelfPlaying, TimeLeft } from "./Film";
 import { Polygraph } from "./Polygraph";
 import { Bars } from "./Reveal";
+import { Help } from "./Help";
 
 type View = NonNullable<FunctionReturnType<typeof api.stand.view>>;
 type Answer = NonNullable<View["answer"]>;
@@ -155,6 +156,7 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
       <header className="topbar">
         <button className="wordmark" onClick={goHome} aria-label="Straight Face, go to the start">Straight Face</button>
         {view.roomCode && <button className="sound-toggle" onClick={() => goToRoom(view.roomCode!)}>Back to room {view.roomCode}</button>}
+        <Help />
       </header>
       <section className="stage">
         <Booth
@@ -300,7 +302,8 @@ function Invite({ view, slug, token }: { view: View; slug: string; token: string
   const attempt = (work: Promise<unknown>) => work.catch((e) => setNote(messageFrom(e)));
   return (
     <section className="invite">
-      <h2>Now fool somebody real</h2>
+      <p className="step">Step 3 of 3</p>
+      <h2>Send it to a friend and see if they believe you</h2>
       <div className="actions">
         <button className="button primary" onClick={() => void share("Am I lying? Listen and decide.", linkTo(`s/${slug}`)).then(setNote)}>Send your link</button>
         {view.film?.url && <a className="button" href={view.film.url} target="_blank" rel="noreferrer">Open your film</a>}
