@@ -36,6 +36,8 @@ async function verdictsOn(ctx: QueryCtx, statementId: Id<"statements">) {
   return await ctx.db.query("verdicts").withIndex("by_statement_token", (q) => q.eq("statementId", statementId)).take(MAX_VERDICTS);
 }
 
+/** Hedra promises two minutes to be safe, but our first 21 films took 16 to 41 seconds. */
+const USUAL_FILM_MS = 40_000;
 /** About what one ten-second film costs. The exact price is checked again before it's ordered. */
 const FILM_COST_USD = 0.25;
 async function spentOnFilms(ctx: QueryCtx) {
@@ -285,7 +287,7 @@ export const view = query({
       film: film && {
         status: film.status === "done" ? ("done" as const) : film.status === "failed" ? ("failed" as const) : ("filming" as const),
         url: film.status === "done" && film.output ? await ctx.storage.getUrl(film.output) : null,
-        readyAt: film.readyAt ?? null,
+        readyAt: film.sentAt ? Math.min(film.readyAt ?? Infinity, film.sentAt + USUAL_FILM_MS) : null,
       },
       juryCount: verdicts.length,
       myVerdict,

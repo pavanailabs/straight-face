@@ -5,7 +5,7 @@ import type { CharacterId } from "../../convex/content/rounds";
 import { lineLengthMs } from "../../shared/timeline";
 import type { RoomProps } from "../App";
 import { getToken, goHome, goToRoom, goToStand, goToStatement, linkTo, messageFrom, share } from "../lib/session";
-import { CAST } from "./Character";
+import { CAST } from "../lib/cast";
 import { Lineup } from "./Lineup";
 
 // One verdict for each number right, and who delivers it.

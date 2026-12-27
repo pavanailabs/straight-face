@@ -5,7 +5,8 @@ import type { CharacterId } from "../../convex/content/rounds";
 import type { Clip } from "../../shared/clip";
 import { getName, getToken, goToRoom, goToStand, goToStatement, messageFrom, saveName } from "../lib/session";
 import { Booth } from "./Booth";
-import { CAST, Character } from "./Character";
+import { CAST } from "../lib/cast";
+import { Puppet } from "./Puppet";
 import { SelfPlaying } from "./Film";
 import { SoundButton } from "./Interview";
 import { Lineup } from "./Lineup";
@@ -108,7 +109,7 @@ function Opening({ character, line, clip }: { character: CharacterId; line: stri
   const words = line.split(" ");
   return (
     <section className="opening" aria-label={`${CAST[character].name} speaks`}>
-      <Booth character={character} mood="talking" open={0} label={CAST[character].name} film={<SelfPlaying clip={clip} fallback={<Character id={character} mood="idle" />} onTime={setMs} loop />} />
+      <Booth character={character} mood="talking" open={0} label={CAST[character].name} film={<SelfPlaying clip={clip} fallback={<Puppet id={character} />} onTime={setMs} loop />} />
       <p className="caption">
         <span className="visually-hidden">{`${CAST[character].name}: ${line}`}</span>
         <span aria-hidden="true">{words.map((word, i) => <span key={i} className={(clip.words[i]?.[0] ?? 0) <= ms ? "said" : "unsaid"}>{word} </span>)}</span>

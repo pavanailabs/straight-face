@@ -25,7 +25,7 @@ export function loadClip({ file, film }: ClipFile): Promise<LoadedClip> {
   return clip;
 }
 
-/** The clip once it's ready. Until then, or if it can't load, the drawn character speaks instead. */
+/** The clip once it's ready. Until then, or if it can't load, the photograph speaks instead. */
 export function useClip(source: ClipFile | undefined): LoadedClip | null {
   const { file, film = false } = source ?? {};
   const [loaded, setLoaded] = useState<{ file: string; clip: LoadedClip } | null>(null);

@@ -1,5 +1,6 @@
 import type { CharacterId } from "../../convex/content/rounds";
-import { CAST, Character, type Mood } from "./Character";
+import { CAST, type Mood } from "../lib/cast";
+import { Puppet } from "./Puppet";
 
 type Props = {
   cast: { character: CharacterId; line: string }[];
@@ -14,7 +15,7 @@ type Props = {
   headline?: string;
 };
 
-/** Mouth movement until the lines have recorded voices: opens and shuts with each syllable or so. */
+/** Movement for lines without a recorded voice: up and down with each syllable or so. */
 export function mouthAt(line: string, progress: number) {
   if (progress <= 0 || progress >= 1) return 0;
   const beat = progress * line.length * 0.42;
@@ -49,14 +50,7 @@ export function Lineup({ cast, speaker, progress, verdicts, myPosition, headline
           const mood: Mood = verdict === null ? (talking ? "talking" : "idle") : verdict ? "honest" : "caught";
           return (
             <li key={character} className={`suspect ${character} ${talking ? "talking" : ""} ${verdict === false ? "caught" : ""}`}>
-              <Character
-                id={character}
-                mood={mood}
-                open={talking ? mouthAt(line, progress) : 0}
-                delay={i * 1.3}
-                // Everyone watches whoever is talking, except the cat.
-                look={speaker === null || talking || character === "biscuit" ? 0 : Math.sign(speaker - i)}
-              />
+              <span className="frame"><Puppet id={character} mood={mood} open={talking ? mouthAt(line, progress) : 0} /></span>
               {verdict !== null && <span className={verdict ? "stamp honest" : "stamp liar"}>{verdict ? "Honest" : "Liar"}</span>}
               <span className={myPosition === i ? "placard mine" : "placard"}>
                 <b>{i + 1}</b> {CAST[character].name}

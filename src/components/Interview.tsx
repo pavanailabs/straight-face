@@ -4,7 +4,8 @@ import type { Clip } from "../../shared/clip";
 import { useClip } from "../lib/clips";
 import { LEVEL_MS, play, useSound } from "../lib/sound";
 import { Booth } from "./Booth";
-import { CAST } from "./Character";
+import { CAST } from "../lib/cast";
+import { puppetPicture } from "./Puppet";
 import { mouthAt } from "./Lineup";
 
 type Props = {
@@ -55,7 +56,7 @@ export function Interview({ character, number, line, clip, progress, verdict, mi
         verdict={verdict}
         mine={mine}
         label={<><b>{number}</b> {CAST[character].name}</>}
-        film={loaded?.video && !unplayable ? <video ref={video} src={loaded.video} onError={() => setUnplayable(true)} muted playsInline preload="auto" /> : undefined}
+        film={loaded?.video && !unplayable ? <video ref={video} src={loaded.video} onError={() => setUnplayable(true)} poster={puppetPicture(character, mood)} muted playsInline preload="auto" /> : undefined}
       />
       <div className="testimony">
         <p className="caption">

@@ -12,11 +12,12 @@ import { createServer } from "vite";
 const [folder, flag, deployment] = process.argv.slice(2);
 mkdirSync(folder, { recursive: true });
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom", logLevel: "error" });
-const { Character, CAST } = await vite.ssrLoadModule("/src/components/Character.tsx");
-const styles = readFileSync("src/styles.css", "utf8");
+const { Character } = await vite.ssrLoadModule("/scripts/drawings/Character.tsx");
+const styles = readFileSync("scripts/drawings/drawings.css", "utf8");
 const executablePath = process.env.CHROMIUM_PATH ?? process.env.CH;
 const browser = await chromium.launch(executablePath && existsSync(executablePath) ? { executablePath } : {});
 
+const { CAST } = await vite.ssrLoadModule("/src/lib/cast.ts");
 const poses = Object.keys(CAST).flatMap((id) => [
   { name: `${id}-straight`, id, mood: "idle" },
   { name: `${id}-caught`, id, mood: "caught" },

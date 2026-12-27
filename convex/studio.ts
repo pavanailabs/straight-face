@@ -13,6 +13,10 @@ export const SPEND_LIMIT_USD = 19;
 /** The part of it that players' own films may use. */
 export const PLAYER_LIMIT_USD = 12;
 const CHECK_EVERY_MS = 5_000;
+/** The quickest films take about fifteen seconds, so there's no point asking sooner. */
+const FIRST_CHECK_MS = 12_000;
+/** Far enough apart to stay under Hedra's limit when a whole set of lines is filmed. */
+const BETWEEN_FILMS_MS = 9_000;
 const GIVE_UP_AFTER = 180;
 const SAMPLE_RATE = 24_000;
 const DEFAULT_MODEL = "hedra-avatar";
@@ -25,11 +29,18 @@ function secret(name: "ASSEMBLYAI_API_KEY" | "HEDRA_API_KEY") {
   return value;
 }
 
-async function hedra<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Hedra allows 60 requests a minute. A request it turned away did nothing, so it's safe to send again. */
+async function hedra<T>(path: string, init: RequestInit = {}, triesLeft = 6): Promise<T> {
   const response = await fetch(`https://api.hedra.com/v3${path}`, {
     ...init,
     headers: { ...init.headers, Authorization: `Key ${secret("HEDRA_API_KEY")}` },
   });
+  if (response.status === 429 && triesLeft > 0) {
+    const { error } = (await response.json().catch(() => ({}))) as { error?: { retry_after?: number } };
+    const seconds = Math.min(60, error?.retry_after ?? 10) + Math.random() * 10;
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    return await hedra(path, init, triesLeft - 1);
+  }
   if (!response.ok) throw new Error(`Hedra ${response.status}: ${(await response.text()).slice(0, 400)}`);
   return (await response.json()) as T;
 }
@@ -80,7 +91,7 @@ async function submit(ctx: ActionCtx, takeId: Id<"takes">, model: string, input:
   await ctx.runMutation(internal.studio.reserve, { takeId, costUsd: cost });
   const job = await hedra<{ job_id: string; estimated_completion_at?: string | null }>(`/models/${model}`, json({ input }));
   await ctx.runMutation(internal.studio.save, { takeId, fields: { jobId: job.job_id, sentAt: Date.now(), readyAt: when(job.estimated_completion_at) } });
-  await ctx.scheduler.runAfter(CHECK_EVERY_MS, internal.studio.check, { takeId, tries: 1 });
+  await ctx.scheduler.runAfter(FIRST_CHECK_MS, internal.studio.check, { takeId, tries: 1 });
 }
 
 async function orFail(ctx: ActionCtx, takeId: Id<"takes">, work: () => Promise<void>) {
@@ -96,10 +107,10 @@ async function orFail(ctx: ActionCtx, takeId: Id<"takes">, work: () => Promise<v
 export const record = internalMutation({
   args: { keys: v.array(v.string()), film: v.optional(v.boolean()), voice: v.optional(v.string()), model: v.optional(v.string()) },
   handler: async (ctx, { keys, film = false, voice, model = DEFAULT_MODEL }) => {
-    for (const key of keys) {
+    for (const [i, key] of keys.entries()) {
       const { character } = spokenLine(key);
       const takeId = await ctx.db.insert("takes", { kind: "clip", key, status: "queued", voice: voice ?? CASTING[character].voice, model });
-      await ctx.scheduler.runAfter(0, internal.studio.speakLine, { takeId, film });
+      await ctx.scheduler.runAfter(film ? i * BETWEEN_FILMS_MS : 0, internal.studio.speakLine, { takeId, film });
     }
     return keys.length;
   },
@@ -202,6 +213,20 @@ export const check = internalAction({
       const saved = await keepOutput(ctx, output.url, take.kind !== "portrait");
       await ctx.runMutation(internal.studio.save, { takeId, fields: { status: "done", output: saved, doneAt: Date.now() } });
     });
+  },
+});
+
+/** Picks up films that were ordered but never collected. It never orders, so it never pays. */
+export const resume = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const all = await ctx.db.query("takes").order("desc").take(300);
+    const lost = all.filter((t) => t.status === "failed" && t.jobId && !t.output);
+    for (const [i, take] of lost.entries()) {
+      await ctx.db.patch("takes", take._id, { status: "filming", error: undefined });
+      await ctx.scheduler.runAfter(i * 2_000, internal.studio.check, { takeId: take._id, tries: 1 });
+    }
+    return lost.length;
   },
 });
 

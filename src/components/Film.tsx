@@ -3,7 +3,8 @@ import type { CharacterId } from "../../convex/content/rounds";
 import type { Clip } from "../../shared/clip";
 import { useClip } from "../lib/clips";
 import { play, useSound } from "../lib/sound";
-import { CAST, Character } from "./Character";
+import { CAST } from "../lib/cast";
+import { Puppet } from "./Puppet";
 
 /** A saved film that plays by itself: silently until there's been a tap, and with its voice after. */
 export function SelfPlaying({ clip, fallback, onTime, loop = false }: { clip: Clip; fallback: ReactNode; onTime?: (ms: number) => void; loop?: boolean }) {
@@ -43,7 +44,7 @@ function useTimeLeft(readyAt: number | null) {
 /** Hedra's times are a guide, so this rounds them instead of counting down to the second. */
 export function TimeLeft({ readyAt }: { readyAt: number | null }) {
   const left = useTimeLeft(readyAt);
-  if (left === null) return <>Usually a minute or two.</>;
+  if (left === null) return <>Usually under a minute.</>;
   if (left < 8) return <>Any moment now.</>;
   if (left < 55) return <>About {Math.ceil(left / 10) * 10} seconds left.</>;
   return <>About {Math.ceil(left / 60)} {left > 60 ? "minutes" : "minute"} left.</>;
@@ -54,10 +55,10 @@ export function InMakeUp({ character, name, readyAt, skip }: { character: Charac
   const who = CAST[character].name;
   return (
     <main className="notice" aria-live="polite">
-      <div className={`booth ${character} waiting`}><Character id={character} mood="idle" open={0} /><span className="slate" aria-hidden="true" /></div>
+      <div className={`booth ${character} waiting`}><Puppet id={character} /><span className="slate" aria-hidden="true" /></div>
       <h1>{who} is getting into character</h1>
       <p>{who} is being filmed saying what {name} swore to, in {name}’s own voice. <TimeLeft readyAt={readyAt} /></p>
-      <p className="small">It starts here by itself. Or <button className="link" onClick={skip}>watch the drawing now</button>.</p>
+      <p className="small">It starts here by itself. Or <button className="link" onClick={skip}>hear it without the film</button>.</p>
     </main>
   );
 }

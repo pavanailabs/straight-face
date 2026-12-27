@@ -10,7 +10,8 @@ import { usePreload } from "../lib/clips";
 import { LEVEL_MS, decode, knock, usePlayback, type Voice } from "../lib/sound";
 import { runHere, type LocalRun } from "../lib/sql";
 import { Booth } from "./Booth";
-import { CAST, Character } from "./Character";
+import { CAST } from "../lib/cast";
+import { Puppet, puppetPicture } from "./Puppet";
 import { InMakeUp, SelfPlaying, TimeLeft } from "./Film";
 import { Polygraph } from "./Polygraph";
 import { Bars } from "./Reveal";
@@ -140,9 +141,9 @@ function Ready({ view, slug, token }: { view: View; slug: string; token: string 
           label={view.typed ? CAST[character].name : name}
           film={
             reaction?.clip?.film ? (
-              <SelfPlaying clip={reaction.clip} fallback={<Character id={character} mood={answer!.isTrue ? "honest" : "caught"} />} />
+              <SelfPlaying clip={reaction.clip} fallback={<Puppet id={character} mood={answer!.isTrue ? "honest" : "caught"} />} />
             ) : filmUrl ? (
-              <video ref={film} src={filmUrl} onCanPlayThrough={() => setFilmReady(true)} onError={() => setUnplayable(true)} muted playsInline preload="auto" />
+              <video ref={film} src={filmUrl} onCanPlayThrough={() => setFilmReady(true)} onError={() => setUnplayable(true)} poster={puppetPicture(character)} muted playsInline preload="auto" />
             ) : undefined
           }
         />
@@ -261,7 +262,7 @@ function Evidence({ view, answer, reading, slug, token, exposed }: { view: View;
 function Juror({ opinion: { character, believes, line }, fooled }: { opinion: Opinion; fooled: boolean }) {
   return (
     <li>
-      <Character id={character} mood={believes ? "honest" : "idle"} />
+      <Puppet id={character} />
       <p><b>{CAST[character].name} {believes ? "believes it" : "doesn’t buy it"}{fooled ? ". Fooled." : "."}</b> {line}</p>
     </li>
   );
@@ -282,7 +283,7 @@ function Invite({ view, slug, token }: { view: View; slug: string; token: string
         <button className="button quiet" onClick={() => goToStand(view.roomCode ?? undefined)}>Another claim</button>
       </div>
       {view.film?.status === "filming" && <p role="status">{who} is being filmed saying it in your voice. <TimeLeft readyAt={view.film.readyAt} /> You can send the link now.</p>}
-      {view.film?.status === "failed" && <p className="small" role="status">The film didn’t work this time, so your friends will see the drawing. It still has your voice.</p>}
+      {view.film?.status === "failed" && <p className="small" role="status">The film didn’t work this time, so your friends will see a photo of {who}. It still has your voice.</p>}
       <p role="status" className="small">{note}</p>
       <p className="small">
         {sure ? (

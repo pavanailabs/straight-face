@@ -10,11 +10,12 @@ const modules = import.meta.glob("../convex/**/*.ts");
 const KEY = "dog-names/doug/line";
 
 // Stand-ins for both services, so tests never spend anything.
-function fakeServices({ cost = 0.2, jobs = ["IN_PROGRESS", "COMPLETED"] }: { cost?: number; jobs?: string[] } = {}) {
+function fakeServices({ cost = 0.2, jobs = ["IN_PROGRESS", "COMPLETED"], busy = 0 }: { cost?: number; jobs?: string[]; busy?: number } = {}) {
   const calls: { url: string; auth: string | null }[] = [];
   let polls = 0;
   const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    if (url.startsWith("https://api.hedra.com") && busy-- > 0) return new Response(JSON.stringify({ error: { retry_after: 29 } }), { status: 429 });
     calls.push({ url, auth: new Headers(init.headers).get("Authorization") });
     if (url.startsWith("https://tts.us.assemblyai.com")) {
       const events = [
@@ -110,6 +111,32 @@ describe("the studio", () => {
     expect(take.status).toBe("failed");
     expect(take.error).toContain("no face found");
     expect(sent()).toBe(1);
+  });
+
+  test("waits when Hedra is busy, and still only pays once", async () => {
+    const { calls, sent } = fakeServices({ busy: 3 });
+    const t = await studio();
+    await t.mutation(internal.studio.record, { keys: [KEY], film: true });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await newest(t)).toMatchObject({ status: "done", costUsd: 0.2 });
+    expect(calls.filter((c) => c.url.endsWith("/estimate"))).toHaveLength(1);
+    expect(sent()).toBe(1);
+  });
+
+  test("a film that was ordered but never collected can be picked up without paying again", async () => {
+    const { sent } = fakeServices();
+    const t = await studio();
+    await t.mutation(internal.studio.record, { keys: [KEY], film: true });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const { _id } = await newest(t);
+    await t.run((ctx) => ctx.db.patch("takes", _id, { status: "failed", error: "Hedra 429", output: undefined }));
+    expect(await t.mutation(internal.studio.resume, {})).toBe(1);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const take = await newest(t);
+    expect(take).toMatchObject({ status: "done", costUsd: 0.2 });
+    expect(take.error).toBeUndefined();
+    expect(sent()).toBe(1);
+    expect(await t.mutation(internal.studio.resume, {})).toBe(0);
   });
 
   test("a missing key says how to add it", async () => {

@@ -5,7 +5,7 @@ import { VOTE_WINDOW_MS, spokenMs, timeline } from "../../shared/timeline";
 import type { RoomProps } from "../App";
 import { useServerNow } from "../lib/clock";
 import { goHome, messageFrom } from "../lib/session";
-import { CAST } from "./Character";
+import { CAST } from "../lib/cast";
 import { usePreload } from "../lib/clips";
 import { toggleSound } from "../lib/sound";
 import { Interview, SoundButton } from "./Interview";

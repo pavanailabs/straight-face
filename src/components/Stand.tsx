@@ -8,7 +8,8 @@ import { getName, getToken, goHome, goToRoom, goToStatement, messageFrom, saveNa
 import { LEVEL_MS, decode, usePlayback, type Voice } from "../lib/sound";
 import { runHere, type LocalRun } from "../lib/sql";
 import { Booth } from "./Booth";
-import { CAST, Character } from "./Character";
+import { CAST } from "../lib/cast";
+import { Puppet } from "./Puppet";
 import { Polygraph } from "./Polygraph";
 import { Bars } from "./Reveal";
 
@@ -82,7 +83,7 @@ export function Stand({ roomCode }: { roomCode?: string }) {
           {(Object.keys(CAST) as CharacterId[]).map((id) => (
             <label key={id} className={id === character ? "chosen" : ""}>
               <input type="radio" name="character" checked={id === character} onChange={() => setCharacter(id)} />
-              <Character id={id} />
+              <Puppet id={id} />
               <span className="visually-hidden">{CAST[id].name}</span>
             </label>
           ))}

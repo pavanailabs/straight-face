@@ -1,5 +1,5 @@
 // Checks the recorded lines in a real browser: sound (and video, for lines that were filmed)
-// starts on time, the drawn mouth follows the voice, and nothing
+// starts on time, a photograph bobs along with the voice, and nothing
 // about the answer is downloaded before the vote. Needs clips, `npx convex dev` and `npm run dev`.
 // Usage: node tests/clips.mjs [url] [folder for screenshots]
 // Uses Google Chrome, because Playwright's own Chromium can't play MP4 files.
@@ -38,14 +38,14 @@ await page.addInitScript(() => {
 /** How far the picture is from where the captions say it should be, in milliseconds. */
 async function drift() {
   if (!filmed) {
-    // A drawn suspect: the captions move, and the mouth opens and closes with the sound.
+    // A photographed suspect: the captions move, and the puppet bobs along with the sound.
     await page.waitForFunction(() => document.querySelectorAll(".stage .caption .said").length > 1);
-    const mouths = new Set();
+    const poses = new Set();
     for (let i = 0; i < 20; i++) {
-      mouths.add(await page.locator(".stage .booth svg").evaluate((svg) => svg.innerHTML));
+      poses.add(await page.locator(".stage .booth .puppet").evaluate((puppet) => puppet.getAttribute("style")));
       await page.waitForTimeout(50);
     }
-    return { ms: 0, said: await page.locator(".caption .said").count(), muted: true, mouths: mouths.size };
+    return { ms: 0, said: await page.locator(".caption .said").count(), muted: true, poses: poses.size };
   }
   await page.waitForFunction(() => document.querySelector(".stage video")?.currentTime > 0.6);
   return page.evaluate(() => {
@@ -58,7 +58,7 @@ async function drift() {
 await page.goto(url);
 await page.getByRole("button", { name: "Catch the liars" }).click();
 const talk = await drift();
-check(filmed || talk.mouths > 4, `the drawn mouth follows the voice (${talk.mouths} positions in a second)`);
+check(filmed || talk.poses > 4, `the puppet bobs along with the voice (${talk.poses} positions in a second)`);
 check(talk.said > 0 && talk.muted, filmed ? `the video plays with the captions (${Math.round(talk.ms)} ms in, ${talk.said} words said)` : `the captions move along with the voice (${talk.said} words said)`);
 const sounds = await page.evaluate(() => window.sounds);
 check(sounds.length === 1 && sounds[0].state === "running", `the voice starts once (${JSON.stringify(sounds)})`);
@@ -92,7 +92,7 @@ await other.route("**/clips/*.mp4", (route) => route.fulfill({ contentType: "vid
 await other.goto(url);
 await other.getByRole("button", { name: "Catch the liars" }).click();
 await other.locator(".caption .said").nth(2).waitFor();
-check((await other.locator(".stage .character").count()) === 1 && (await other.locator(".stage video").count()) === 0, "the drawn suspect speaks when the video can't play");
+check((await other.locator(".stage .puppet").count()) === 1 && (await other.locator(".stage video").count()) === 0, "the photograph speaks when the video can't play");
 if (shots) await other.screenshot({ path: `${shots}/clip-fallback.png` });
 await browser.close();
 console.log(failed ? `${failed} problem(s)` : "All good");
